@@ -6,13 +6,13 @@ const cv = $("#cv"), ctx = cv.getContext("2d");
 // ---------- i18n ----------
 const L = {
   en: { import: "Import", addText: "+ Text", srt: "Subtitles (.srt)", export: "Export", media: "Media", drop: "Drop files here or press Import",
-    split: "Split", del: "Delete", props: "Properties", selectClip: "Select a clip on the timeline", tV: "Video", tT: "Text", tA: "Audio",
+    split: "Split", del: "Delete", props: "Properties", selectClip: "Select a clip on the timeline", tV: "Video", tV2: "Overlay", overlay: "Overlay", trackSel: "Track", main: "Main", scale: "Size", posx: "Position X", posy: "Position Y", opacity: "Opacity", restore: "Restore the previous project?", discard: "Discard", restored: "Project restored", zoomIn: "Zoom in",  tT: "Text", tA: "Audio",
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
     fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline" },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
-    split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tT: "نص", tA: "صوت",
+    split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
@@ -38,6 +38,7 @@ const FILTERS = {
 const total = () => S.clips.reduce((m, c) => Math.max(m, c.start + c.dur), 0);
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return m + ":" + (s % 60).toFixed(1).padStart(4, "0"); };
 const clipById = i => S.clips.find(c => c.id === i);
+const isV = c => c.track === "v" || c.track === "v2";
 const trackEnd = tr => S.clips.filter(c => c.track === tr).reduce((m, c) => Math.max(m, c.start + c.dur), 0);
 
 // ---------- audio graph ----------
@@ -81,11 +82,12 @@ async function addFiles(files, ids) {
     S.assets[a.id] = a;
     if (kind !== "image") peaks(a);
   }
-  renderAssets();
+  renderAssets(); scheduleSave();
 }
-function addToTimeline(aid) {
-  const a = S.assets[aid], tr = a.kind === "audio" ? "a" : "v";
-  const c = { id: id(), track: tr, asset: aid, start: trackEnd(tr), in: 0, dur: a.kind === "image" ? 5 : a.dur, speed: 1, vol: 1, filter: "none", bright: 1 };
+function addToTimeline(aid, overlay) {
+  const a = S.assets[aid], tr = a.kind === "audio" ? "a" : overlay && a.kind !== "audio" ? "v2" : "v";
+  const c = { id: id(), track: tr, asset: aid, start: trackEnd(tr), in: 0, dur: a.kind === "image" ? 5 : a.dur, speed: 1, vol: 1, filter: "none", bright: 1, scale: tr === "v2" ? 0.4 : 1, px: tr === "v2" ? 28 : 0, py: tr === "v2" ? 26 : 0, opacity: 1 };
+  if (tr === "v2") c.start = S.t;
   S.clips.push(c); S.sel = c.id; changed();
 }
 function addText(text, start, dur, pos) {
@@ -109,7 +111,7 @@ function split() {
   const t0 = S.t;
   let c = clipById(S.sel);
   if (!c || t0 <= c.start + 0.1 || t0 >= c.start + c.dur - 0.1) {
-    c = [...S.clips].reverse().find(x => x.track === "v" && t0 > x.start + 0.1 && t0 < x.start + x.dur - 0.1)
+    c = [...S.clips].reverse().find(x => isV(x) && t0 > x.start + 0.1 && t0 < x.start + x.dur - 0.1)
       || S.clips.find(x => t0 > x.start + 0.1 && t0 < x.start + x.dur - 0.1);
   }
   if (!c) return;
@@ -124,7 +126,7 @@ function del() {
   S.sel = null; changed();
 }
 function closeGaps() {
-  ["v", "a"].forEach(tr => { let p = 0; S.clips.filter(c => c.track === tr).sort((a, b) => a.start - b.start).forEach(c => { c.start = p; p += c.dur; }); });
+  ["v", "v2", "a"].forEach(tr => { let p = 0; S.clips.filter(c => c.track === tr).sort((a, b) => a.start - b.start).forEach(c => { c.start = p; p += c.dur; }); });
   changed();
 }
 function maxDur(c) { const a = S.assets[c.asset]; return (!a || a.kind === "image") ? Infinity : (a.dur - c.in) / c.speed; }
@@ -135,23 +137,19 @@ const fadeF = (c, t) => { let f = 1; if (c.fin > 0) f = Math.min(f, (t - c.start
 const active = (c, t) => t >= c.start && t < c.start + c.dur;
 function render(t, ov) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
-  const vs = S.clips.filter(c => c.track === "v" && active(c, t)).sort((a, b) => a.start - b.start);
+  const vs = S.clips.filter(c => isV(c) && active(c, t)).sort((a, b) => (a.track === b.track ? a.start - b.start : a.track === "v" ? -1 : 1));
   for (const c of vs) {
-    const a = S.assets[c.asset]; let src = null;
+    const a = S.assets[c.asset]; let src = null, w, h, rot = 0;
     const fr = ov && ov[c.id];
-    if (fr) {
-      const rot = a.dmx.rot, fw = fr.displayWidth, fh = fr.displayHeight, sw = rot % 180 ? fh : fw, sh = rot % 180 ? fw : fh, k = Math.min(cv.width / sw, cv.height / sh);
-      ctx.globalAlpha = fadeF(c, t); ctx.filter = ((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")).trim() || "none";
-      ctx.save(); ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate(rot * Math.PI / 180); ctx.drawImage(fr, -fw * k / 2, -fh * k / 2, fw * k, fh * k); ctx.restore();
-      ctx.filter = "none"; ctx.globalAlpha = 1; continue;
-    }
-    if (a.kind === "image") src = a.img; else { const e = elFor(c); if (e) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); } }
-    const w = a.kind === "image" ? a.w : src && src.videoWidth, h = a.kind === "image" ? a.h : src && src.videoHeight;
+    if (fr) { src = fr; rot = a.dmx.rot; w = fr.displayWidth; h = fr.displayHeight; }
+    else if (a.kind === "image") { src = a.img; w = a.w; h = a.h; }
+    else { const e = elFor(c); if (e) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
     if (!src || !w) continue;
-    const k = Math.min(cv.width / w, cv.height / h), dw = w * k, dh = h * k;
-    ctx.globalAlpha = fadeF(c, t);
+    const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
+    ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1);
     ctx.filter = ((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")).trim() || "none";
-    ctx.drawImage(src, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+    ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
+    ctx.drawImage(src, -w * k / 2, -h * k / 2, w * k, h * k); ctx.restore();
     ctx.filter = "none"; ctx.globalAlpha = 1;
   }
   for (const c of S.clips.filter(c => c.track === "t" && active(c, t))) {
@@ -195,7 +193,8 @@ function renderAssets() {
   list.forEach(a => {
     const d = document.createElement("div"); d.className = "asset"; d.title = t("moveTip");
     d.innerHTML = (a.thumb ? `<img src="${a.thumb}">` : `<div class="ph">${a.kind === "audio" ? "&#9835;" : "&#9654;"}</div>`) + `<div><div class="nm"></div><small>${a.kind} ${a.kind === "image" ? "" : fmt(a.dur)}</small></div>`;
-    d.querySelector(".nm").textContent = a.name; d.onclick = () => { addToTimeline(a.id); document.body.classList.remove("showMedia"); }; box.appendChild(d);
+    d.querySelector(".nm").textContent = a.name;
+    if (a.kind !== "audio") { const ob = document.createElement("button"); ob.className = "ovb"; ob.textContent = "+" + t("overlay"); ob.onclick = ev => { ev.stopPropagation(); addToTimeline(a.id, true); document.body.classList.remove("showMedia"); }; d.appendChild(ob); } d.onclick = () => { addToTimeline(a.id); document.body.classList.remove("showMedia"); }; box.appendChild(d);
   });
 }
 
@@ -273,6 +272,8 @@ function renderProps(light) {
       h += row(t("volume") + " " + Math.round(c.vol * 100) + "%", `<input id="p_vol" type="range" min="0" max="2" step=".05" value="${c.vol}">`);
     }
     if (a.kind !== "audio") {
+      h += row(t("trackSel"), `<select id="p_track"><option value="v" ${c.track === "v" ? "selected" : ""}>${t("main")}</option><option value="v2" ${c.track === "v2" ? "selected" : ""}>${t("overlay")}</option></select>`);
+      h += row(t("scale"), `<input id="p_scale" type="range" min=".1" max="2" step=".05" value="${c.scale ?? 1}">`) + row(t("posx"), `<input id="p_px" type="range" min="-60" max="60" step="1" value="${c.px || 0}">`) + row(t("posy"), `<input id="p_py" type="range" min="-60" max="60" step="1" value="${c.py || 0}">`) + row(t("opacity"), `<input id="p_op" type="range" min="0" max="1" step=".05" value="${c.opacity ?? 1}">`);
       h += row(t("filter"), `<select id="p_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`);
       h += row(t("brightness"), `<input id="p_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
     }
@@ -288,13 +289,14 @@ function renderProps(light) {
   on("p_vol", v => { c.vol = +v; if (els[c.id]) els[c.id].gain.gain.value = c.vol; e = $("#p_vol"); e.previousElementSibling.textContent = t("volume") + " " + Math.round(c.vol * 100) + "%"; });
   on("p_speed", v => { const ns = +v, srcLen = c.dur * c.speed; c.speed = ns; c.dur = Math.min(srcLen / ns, maxDur(c)); renderProps(); }, "change");
   on("p_filter", v => c.filter = v, "change"); on("p_bright", v => c.bright = +v);
+  on("p_track", v => { c.track = v; renderProps(); }, "change"); on("p_scale", v => c.scale = +v); on("p_px", v => c.px = +v); on("p_py", v => c.py = +v); on("p_op", v => c.opacity = +v);
   on("p_fin", v => c.fin = +v); on("p_fout", v => c.fout = +v);
   $("#p_gaps").onclick = closeGaps;
 }
 var e; // legacy scratch used in volume label
 
 const H = { stack: [JSON.stringify([])], i: 0 };
-function commit() { const j = JSON.stringify(S.clips); if (j === H.stack[H.i]) return; H.stack = H.stack.slice(0, H.i + 1); H.stack.push(j); if (H.stack.length > 100) H.stack.shift(); H.i = H.stack.length - 1; }
+function commit() { scheduleSave(); const j = JSON.stringify(S.clips); if (j === H.stack[H.i]) return; H.stack = H.stack.slice(0, H.i + 1); H.stack.push(j); if (H.stack.length > 100) H.stack.shift(); H.i = H.stack.length - 1; }
 function undoTo(i) { if (i < 0 || i >= H.stack.length) return; stop(); H.i = i; S.clips = JSON.parse(H.stack[i]); if (!clipById(S.sel)) S.sel = null; renderTimeline(); renderProps(); render(S.t); }
 function changed() { commit(); renderTimeline(); renderProps(); render(S.t); }
 
@@ -331,7 +333,6 @@ $("#btnUndo").onclick = () => undoTo(H.i - 1); $("#btnRedo").onclick = () => und
 $("#btnPlay").onclick = () => S.playing ? stop() : play();
 $("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = () => exportAuto();
 $("#btnLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; applyLang(); };
-$("#zoom").oninput = e => { S.pps = +e.target.value; renderTimeline(); };
 $("#aspect").onchange = e => { const [w, h] = e.target.value.split("x"); cv.width = +w; cv.height = +h; render(S.t); };
 window.addEventListener("keydown", e => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -343,7 +344,7 @@ window.addEventListener("keydown", e => {
 });
 document.body.addEventListener("dragover", e => e.preventDefault());
 document.body.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
-window.__S = S; window.__proj = { buildProjectBlob, openProjectFile }; // for tests
+window.__S = S; window.__proj = { loadProject, saveAuto, setZoom, buildProjectBlob, openProjectFile }; // for tests
 applyLang(); renderTimeline(); render(0);
 
 // ---------- waveform ----------
@@ -402,7 +403,7 @@ async function mixAudio(dur) {
 async function seekAll(tm, skip) {
   const jobs = [];
   for (const c of S.clips) {
-    if (c.track !== "v" || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video" || (skip && skip[c.id])) continue;
+    if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video" || (skip && skip[c.id])) continue;
     const el = elFor(c).el, tt = targetTime(c, tm);
     for (let k = 0; el.readyState < 2 && k < 500; k++) { if (k === 0) el.load(); await new Promise(r => setTimeout(r, 10)); }
     if (Math.abs(el.currentTime - tt) > 0.0005) jobs.push(new Promise(r => { const d = () => r(); el.addEventListener("seeked", d, { once: true }); setTimeout(r, 3000); el.currentTime = tt; }));
@@ -433,7 +434,7 @@ async function fastExport(f) {
     if (err) throw err;
     const tm = i / fps, ov = {}, skip = {};
     for (const c of S.clips) {
-      if (c.track !== "v" || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video") continue;
+      if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video") continue;
       if (srcs[c.id] === undefined) { const dm = await demux(a); srcs[c.id] = dm ? new FrameSrc(c, dm) : null; if (dm) used.dec++; else used.seek++; }
       if (srcs[c.id]) { skip[c.id] = 1; ov[c.id] = await srcs[c.id].frameAt(targetTime(c, tm)); }
     }
@@ -523,9 +524,12 @@ async function openProjectFile(file) {
   if (new TextDecoder().decode(head.slice(0, 8)) !== MAGIC) throw new Error("bad");
   const hl = new DataView(head.buffer, 8, 8).getUint32(0, true);
   const P = JSON.parse(await file.slice(16, 16 + hl).text()), base = 16 + hl;
+  const files = P.assets.map(m => new File([file.slice(base + m.off, base + m.off + m.size)], m.name, { type: m.type }));
+  return loadProject(P, files);
+}
+async function loadProject(P, files) {
   stop(); Object.values(els).forEach(e => e.el.pause()); for (const k in els) delete els[k];
   S.assets = {}; S.clips = []; S.sel = null; S.t = 0;
-  const files = P.assets.map(m => new File([file.slice(base + m.off, base + m.off + m.size)], m.name, { type: m.type }));
   await addFiles(files, P.assets.map(m => m.id));
   S.clips = P.clips; S.clips.forEach(c => { const n = parseInt(String(c.id).slice(1)); if (n >= uid) uid = n + 1; });
   Object.keys(S.assets).forEach(k => { const n = parseInt(k.slice(1)); if (n >= uid) uid = n + 1; });
@@ -541,3 +545,45 @@ $("#btnOpen").onclick = () => $("#projFile").click();
 $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
 $("#btnMedia").onclick = () => { document.body.classList.toggle("showMedia"); document.body.classList.remove("showProps"); };
 $("#btnProps").onclick = () => { document.body.classList.toggle("showProps"); document.body.classList.remove("showMedia"); };
+
+// ---------- autosave (IndexedDB, this browser only) ----------
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open("cutline", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const kv = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction("kv", mode), st = tx.objectStore("kv"), rq = fn(st); tx.oncomplete = () => { d.close(); res(rq && rq.result); }; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); };
+let saveTimer = null, warned = false;
+function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveAuto, 1500); }
+async function saveAuto() {
+  try {
+    if (!S.clips.length && !Object.keys(S.assets).length) { await kv("readwrite", st => st.delete("auto")); return; }
+    const P = { v: 1, clips: JSON.parse(JSON.stringify(S.clips)), size: [cv.width, cv.height], assets: Object.values(S.assets).map(a => ({ id: a.id, name: a.name, kind: a.kind, file: a.file })), saved: Date.now() };
+    await kv("readwrite", st => st.put(P, "auto")); window.__autosaved = Date.now();
+  } catch (e) { if (!warned) { warned = true; const m = $("#exportMsg"); m.hidden = false; m.textContent = "Autosave failed (browser storage full?). Use Save."; } }
+}
+async function offerRestore() {
+  try {
+    const P = await kv("readonly", st => st.get("auto")); if (!P || !(P.assets || []).length) return;
+    const bar = document.createElement("div"); bar.id = "restoreBar";
+    bar.innerHTML = `<span></span><button class="primary" id="rsY"></button><button id="rsN"></button>`;
+    bar.firstChild.textContent = t("restore"); $("#rsY", bar).textContent = t("open"); $("#rsN", bar).textContent = t("discard");
+    document.body.appendChild(bar);
+    $("#rsY", bar).onclick = async () => { bar.remove(); await loadProject(P, P.assets.map(a => a.file)); const m = $("#exportMsg"); m.hidden = false; m.textContent = t("restored"); };
+    $("#rsN", bar).onclick = async () => { bar.remove(); await kv("readwrite", st => st.delete("auto")); };
+  } catch (e) { /* storage unavailable */ }
+}
+offerRestore();
+
+// ---------- pinch zoom + zoom buttons ----------
+function setZoom(v, anchorX) {
+  const sc = $("#tlScroll"), old = S.pps, nv = Math.max(20, Math.min(300, v)); if (nv === old) return;
+  const ax = anchorX ?? sc.clientWidth / 2, tt = (sc.scrollLeft + ax - 60) / old;
+  S.pps = nv; $("#zoom").value = nv; renderTimeline(); sc.scrollLeft = tt * nv + 60 - ax;
+}
+$("#zoom").oninput = e => setZoom(+e.target.value);
+$("#btnZin").onclick = () => setZoom(S.pps * 1.4); $("#btnZout").onclick = () => setZoom(S.pps / 1.4);
+{
+  const pts = new Map(); let d0 = 0, z0 = 0;
+  const sc = $("#tlScroll"), dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  sc.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { drag = null; d0 = dist(); z0 = S.pps; } }, true);
+  sc.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2 && d0 > 0) { const [a, b] = [...pts.values()]; setZoom(z0 * dist() / d0, (a.x + b.x) / 2 - sc.getBoundingClientRect().left); } }, true);
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) d0 = 0; };
+  sc.addEventListener("pointerup", up, true); sc.addEventListener("pointercancel", up, true);
+}

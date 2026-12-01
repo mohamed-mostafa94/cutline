@@ -56,10 +56,15 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
  .mob{display:inline-block}
  #stage{padding:6px;justify-content:flex-start}
  .transport{flex-wrap:wrap;justify-content:center;gap:6px}
- .transport label{display:none}
  #cv{max-height:calc(100% - 100px)}
- #timeline{height:210px}
- .track{height:60px}
+ #timeline{height:250px}
+ .track{height:50px}
  .clip .h{width:16px}
  #time{min-width:100px}
 }
+
+.clip.v2{background:#7a3fb0}
+.asset{flex-wrap:wrap}.ovb{margin-inline-start:auto;font-size:11px;padding:2px 8px;min-height:0!important}
+#restoreBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#222732;border:1px solid #3a4050;border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:50;box-shadow:0 6px 24px #000a}
+#zoom{width:90px}
+#tlScroll{touch-action:pan-x pan-y}

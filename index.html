@@ -31,7 +31,7 @@
       <button id="btnUndo" title="Ctrl+Z">&#8630;</button><button id="btnRedo" title="Ctrl+Shift+Z">&#8631;</button>
       <button id="btnDel" data-i="del">Delete</button>
       <button id="btnProps" class="mob" data-i="propsBtn">Properties</button>
-      <label>Zoom <input id="zoom" type="range" min="20" max="200" value="60"></label>
+      <button id="btnZout">&minus;</button><input id="zoom" type="range" min="20" max="300" value="60"><button id="btnZin">+</button>
     </div>
     <div id="exportMsg" hidden></div>
   </section>
@@ -41,6 +41,7 @@
   <div id="tlScroll">
     <div id="tlInner">
       <div id="ruler"></div>
+      <div class="track" data-track="v2"><div class="lbl" data-i="tV2">Overlay</div></div>
       <div class="track" data-track="v"><div class="lbl" data-i="tV">Video</div></div>
       <div class="track" data-track="t"><div class="lbl" data-i="tT">Text</div></div>
       <div class="track" data-track="a"><div class="lbl" data-i="tA">Audio</div></div>
