@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cutline - video editor in your browser</title>
 <meta name="description" content="Cutline is a free video editor that runs entirely in your browser: trim, split, merge, add text and subtitles, adjust audio, apply filters and export - no uploads, no server.">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <header>
@@ -22,7 +22,7 @@
     <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
     <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
     <select id="langSel" title="Language"></select>
-    <div class="ver">Cutline v1.18</div>
+    <div class="ver">Cutline v1.19</div>
   </div>
 </header>
 <main>
@@ -50,21 +50,23 @@
   <aside id="props"><button id="xProps" class="x mob">&#10005;</button><h3 data-i="props">Properties</h3><div id="propBody" class="empty" data-i="selectClip">Select a clip on the timeline</div></aside>
 </main>
 <section id="timeline">
-  <div id="tlScroll">
-    <div id="tlInner">
-      <div id="ruler"></div>
-      <div class="track" data-track="v2"><div class="lbl" data-i="tV2">Overlay</div></div>
-      <div class="track" data-track="v"><div class="lbl" data-i="tV">Video</div></div>
-      <div class="track" data-track="t"><div class="lbl" data-i="tT">Text</div></div>
-      <div class="track" data-track="a"><div class="lbl" data-i="tA">Audio</div></div>
-      <div id="playhead"></div>
+  <div id="tlWrap">
+    <div id="tlScroll">
+      <div id="tlInner">
+        <div id="ruler"></div>
+        <div class="track" data-track="v2"><div class="lbl" data-i="tV2">Overlay</div></div>
+        <div class="track" data-track="v"><div class="lbl" data-i="tV">Video</div></div>
+        <div class="track" data-track="t"><div class="lbl" data-i="tT">Text</div></div>
+        <div class="track" data-track="a"><div class="lbl" data-i="tA">Audio</div></div>
+      </div>
     </div>
+    <div id="playhead"></div>
   </div>
 </section>
-<script src="langs.js?v=18"></script>
-<script src="fix-webm-duration.js?v=18"></script>
-<script src="mp4-muxer.js?v=18"></script>
-<script src="webm-muxer.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="langs.js?v=19"></script>
+<script src="fix-webm-duration.js?v=19"></script>
+<script src="mp4-muxer.js?v=19"></script>
+<script src="webm-muxer.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

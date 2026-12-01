@@ -88,6 +88,31 @@ function makeThumb(a, m) { // async, never blocks import
     } catch (e) {}
   })();
 }
+function ensureFilm(a) { // filmstrip frames for timeline thumbs; async, never blocks
+  if (!a || a.kind !== "video" || a.thumbs || a._thX) return;
+  a._thX = true;
+  (async () => {
+    try {
+      const v = document.createElement("video"); v.muted = true; v.preload = "auto"; v.src = a.url;
+      const lr = await withTo(new Promise(r => { v.onloadedmetadata = () => r(1); v.onerror = () => r(0); }), 8000);
+      if (lr !== 1 || !v.videoWidth) { v.remove(); return; }
+      const d = a.dur || v.duration; if (!isFinite(d) || d <= 0) { v.remove(); return; }
+      const n = Math.max(2, Math.min(40, Math.ceil(d))), step = d / n;
+      const cvs = document.createElement("canvas"); cvs.width = 96;
+      cvs.height = Math.max(40, Math.min(96, Math.round(96 * v.videoHeight / v.videoWidth)));
+      const g = cvs.getContext("2d"), out = [];
+      for (let i = 0; i < n; i++) {
+        v.currentTime = Math.min(Math.max(0, d - 0.05), i * step + step / 2);
+        const r = await withTo(new Promise(rr => { v.onseeked = () => rr(1); }), 2500);
+        if (r !== 1) break;
+        g.drawImage(v, 0, 0, cvs.width, cvs.height);
+        out.push({ t: i * step, u: cvs.toDataURL("image/jpeg", .55) });
+      }
+      v.removeAttribute("src"); v.load(); v.remove();
+      if (out.length >= 2) { a.thumbs = out; a.thumbStep = step; renderTimeline(); }
+    } catch (e) {}
+  })();
+}
 async function addFiles(files, ids) {
   const bad = [], dups = [], added = [];
   const fresh = !S.clips.length && !Object.keys(S.assets).length;
@@ -356,6 +381,7 @@ function delAsset(aid) {
 
 // ---------- UI: timeline ----------
 function renderTimeline() {
+  tlLayout();
   const pps = S.pps, W = Math.max(total() + 10, 30) * pps;
   $("#tlInner").style.width = (W + 60) + "px";
   const ru = $("#ruler"); ru.style.width = W + "px"; ru.innerHTML = "";
@@ -366,7 +392,25 @@ function renderTimeline() {
     S.clips.filter(c => c.track === tr.dataset.track).forEach(c => {
       const e = document.createElement("div"); e.className = "clip " + c.track + (c.id === S.sel ? " sel" : "");
       e.style.left = c.start * pps + "px"; e.style.width = Math.max(8, c.dur * pps) + "px";
-      const a = S.assets[c.asset]; e.textContent = c.track === "t" ? c.text.replace(/\n/g, " ") : (a ? a.name : "?");
+      const a = S.assets[c.asset];
+      if (a && a.kind === "video" && (c.track === "v" || c.track === "v2")) {
+        ensureFilm(a);
+        if (a.thumbs) {
+          const strip = document.createElement("div"); strip.className = "thumbs";
+          const clipW = c.dur * pps, tw = Math.max(20, a.thumbStep / c.speed * pps);
+          for (let x = 0; x < clipW; x += tw) {
+            const st = c.in + (x / pps) * c.speed;
+            const idx = Math.min(a.thumbs.length - 1, Math.max(0, Math.round(st / a.thumbStep)));
+            const im = document.createElement("img"); im.src = a.thumbs[idx].u; im.draggable = false;
+            im.style.left = x + "px"; im.style.width = Math.ceil(Math.min(tw, clipW - x)) + 1 + "px";
+            strip.appendChild(im);
+          }
+          e.appendChild(strip);
+        }
+      } else if (a && a.kind === "image" && a.thumb) { e.style.backgroundImage = "url(" + a.thumb + ")"; e.style.backgroundSize = "cover"; }
+      const nm = document.createElement("span"); nm.className = "nm";
+      nm.textContent = c.track === "t" ? c.text.replace(/\n/g, " ") : ((a ? a.name : "?") + " \u00B7 " + fmt(c.dur));
+      e.appendChild(nm);
       e.insertAdjacentHTML("beforeend", '<i class="h l"></i><i class="h r"></i>');
       if (a && a.peaks) { const w = document.createElement("canvas"); w.className = "wf"; e.appendChild(w); drawWave(c, w); }
       e.dataset.id = c.id; tr.appendChild(e);
@@ -394,12 +438,31 @@ function renderTimeline() {
   });
   updateHead();
 }
+// fixed centre playhead: the filmstrip scrolls under it
+let tlPad = 0, tlDrag = false, scrollProg = 0;
+function tlLayout() {
+  const sc = $("#tlScroll"); if (!sc) return;
+  tlPad = Math.max(0, sc.clientWidth / 2 - 60);
+  const ti = $("#tlInner"); ti.style.paddingLeft = tlPad + "px"; ti.style.paddingRight = tlPad + "px";
+}
+function tlCenterT() { const sc = $("#tlScroll"); return (sc.scrollLeft + sc.clientWidth / 2 - tlPad - 60) / S.pps; }
+function tlGo(t) {
+  const sc = $("#tlScroll"); if (!sc || !sc.clientWidth) return;
+  scrollProg++; sc.scrollLeft = tlPad + 60 + t * S.pps - sc.clientWidth / 2;
+  requestAnimationFrame(() => { scrollProg = Math.max(0, scrollProg - 1); });
+}
 function updateHead() {
-  $("#playhead").style.left = (60 + S.t * S.pps) + "px";
   $("#time").textContent = fmt(S.t) + " / " + fmt(total());
   if (!sbDrag && sb) { const T = total(); sb.value = T > 0 ? Math.round(S.t / T * 1000) : 0; }
-  const sc = $("#tlScroll"), x = 60 + S.t * S.pps;
-  if (S.playing && (x > sc.scrollLeft + sc.clientWidth - 20 || x < sc.scrollLeft)) sc.scrollLeft = x - 80;
+  if (!tlDrag) tlGo(S.t);
+}
+{
+  const sc = $("#tlScroll");
+  sc.addEventListener("scroll", () => { if (scrollProg) return; const t = tlCenterT(); if (Math.abs(t - S.t) > 0.002) seek(t); }, { passive: true });
+  sc.addEventListener("pointerdown", e => { if (e.pointerType === "touch") tlDrag = true; }, { capture: true, passive: true });
+  const tlUp = () => { tlDrag = false; };
+  window.addEventListener("pointerup", tlUp); window.addEventListener("pointercancel", tlUp);
+  window.addEventListener("resize", () => { tlLayout(); tlGo(S.t); });
 }
 // drag / trim
 let drag = null;
@@ -407,15 +470,24 @@ $("#tlInner").addEventListener("pointerdown", ev => {
   const ce = ev.target.closest(".clip");
   if (!ce) return;
   const c = clipById(ce.dataset.id); S.sel = c.id;
-  const mode = ev.target.classList.contains("l") ? "l" : ev.target.classList.contains("r") ? "r" : "m";
-  drag = { c, mode, x: ev.clientX, o: { ...c } }; renderTimeline(); renderProps();
+  let mode = ev.target.classList.contains("l") ? "l" : ev.target.classList.contains("r") ? "r" : "m";
+  if (mode === "m" && ev.pointerType === "touch") mode = "maybe"; // touch: drag scrolls the strip, long-press moves the clip
+  drag = { c, mode, x: ev.clientX, o: { ...c } };
+  if (mode === "maybe") drag.lp = setTimeout(() => { if (drag && drag.mode === "maybe") { drag.mode = "m"; drag.moved = false; } }, 350);
+  renderTimeline(); renderProps();
 });
 function snap(v, c) {
   const pts = [0, S.t]; S.clips.forEach(o => { if (o !== c) { pts.push(o.start, o.start + o.dur); } });
   const th = 8 / S.pps; let best = v, bd = th; for (const p of pts) if (Math.abs(p - v) < bd) { bd = Math.abs(p - v); best = p; } return best;
 }
 window.addEventListener("pointermove", ev => {
-  if (!drag) return; const { c, mode, o } = drag, d = (ev.clientX - drag.x) / S.pps;
+  if (!drag) return;
+  if (drag.mode === "maybe") {
+    if (Math.abs(ev.clientX - drag.x) > 10) { clearTimeout(drag.lp); drag.mode = "scroll"; drag.sl = $("#tlScroll").scrollLeft; }
+    else return;
+  }
+  if (drag.mode === "scroll") { $("#tlScroll").scrollLeft = drag.sl - (ev.clientX - drag.x); return; }
+  const { c, o } = drag, mode = drag.mode, d = (ev.clientX - drag.x) / S.pps;
   if (Math.abs(ev.clientX - drag.x) > 8) drag.moved = true;
   const isT = c.track === "t";
   if (mode === "m") c.start = Math.max(0, snap(snapEnd(o.start + d, c, o), c));
@@ -427,9 +499,29 @@ window.addEventListener("pointermove", ev => {
   renderTimeline(); renderProps(true); if (!S.playing) render(S.t);
 });
 function snapEnd(v, c, o) { const e = snap(v + o.dur, c); return e !== v + o.dur ? e - o.dur : v; }
-window.addEventListener("pointerup", ev => { if (drag) { const tap = drag.mode === "m" && !drag.moved && ev.pointerType === "touch"; drag = null; commit(); renderProps(); if (tap) { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); } } });
-$("#ruler").addEventListener("pointerdown", ev => { const mv = e => seek((e.clientX - $("#ruler").getBoundingClientRect().left) / S.pps); mv(ev); const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); });
-document.querySelectorAll(".track").forEach(tr => tr.addEventListener("pointerdown", ev => { if (ev.target === tr) { S.sel = null; seek((ev.clientX - tr.getBoundingClientRect().left) / S.pps); renderTimeline(); renderProps(); } }));
+window.addEventListener("pointerup", ev => {
+  if (!drag) return;
+  clearTimeout(drag.lp);
+  const tap = (drag.mode === "maybe") || (drag.mode === "m" && !drag.moved && ev.pointerType === "touch");
+  const dirty = drag.moved && (drag.mode === "m" || drag.mode === "l" || drag.mode === "r");
+  drag = null;
+  if (dirty) commit();
+  renderProps();
+  if (tap) { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); }
+});
+let bgScrubUntil = 0;
+$("#tlScroll").addEventListener("pointerdown", ev => {
+  if (ev.pointerType === "touch") return; // touch scrolls the strip natively
+  if (ev.target.closest(".clip,.tjb,button,input,select")) return;
+  const x0 = ev.clientX, tA = S.t;
+  const mv = e => { if (Math.abs(e.clientX - x0) > 4) bgScrubUntil = Date.now() + 150; seek(tA + (e.clientX - x0) / S.pps); };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+});
+document.querySelectorAll(".track").forEach(tr => tr.addEventListener("click", ev => {
+  if (Date.now() < bgScrubUntil) return;
+  if (ev.target === tr) { S.sel = null; seek((ev.clientX - tr.getBoundingClientRect().left) / S.pps); renderTimeline(); renderProps(); }
+}));
 
 // ---------- UI: properties ----------
 function row(label, html) { return `<div class="row"><label>${label}</label>${html}</div>`; }
@@ -636,7 +728,7 @@ window.addEventListener("keydown", e => {
 document.body.addEventListener("dragover", e => e.preventDefault());
 document.body.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
 window.__S = S; window.__proj = { loadProject, saveAuto, setZoom, buildProjectBlob, openProjectFile, applyTrans, transIn, transOut }; // for tests
-applyLang(); renderTimeline(); render(0);
+applyLang(); tlLayout(); renderTimeline(); render(0);
 
 // ---------- waveform ----------
 const MAXDECODE = () => (window.__maxDecodeMB || 400) * 1e6;
@@ -896,8 +988,8 @@ offerRestore();
 // ---------- pinch zoom + zoom buttons ----------
 function setZoom(v, anchorX) {
   const sc = $("#tlScroll"), old = S.pps, nv = Math.max(20, Math.min(300, v)); if (nv === old) return;
-  const ax = anchorX ?? sc.clientWidth / 2, tt = (sc.scrollLeft + ax - 60) / old;
-  S.pps = nv; $("#zoom").value = nv; renderTimeline(); sc.scrollLeft = tt * nv + 60 - ax;
+  const ax = anchorX ?? sc.clientWidth / 2, tt = (sc.scrollLeft + ax - tlPad - 60) / old;
+  S.pps = nv; $("#zoom").value = nv; renderTimeline(); scrollProg++; sc.scrollLeft = tt * nv + tlPad + 60 - ax; requestAnimationFrame(() => { scrollProg = Math.max(0, scrollProg - 1); });
 }
 $("#zoom").oninput = e => setZoom(+e.target.value);
 $("#btnZin").onclick = () => setZoom(S.pps * 1.4); $("#btnZout").onclick = () => setZoom(S.pps / 1.4);
