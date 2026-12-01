@@ -10,13 +10,13 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", exporting: "Exporting... keep this tab open", done: "Export finished", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline" },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline" },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني" }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني" }
 };
 let lang = "en";
 const t = k => L[lang][k] || k;
@@ -65,7 +65,7 @@ async function addFiles(files) {
   for (const f of files) {
     const kind = f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : f.type.startsWith("image") ? "image" : null;
     if (!kind) continue;
-    const a = { id: id(), name: f.name, kind, url: URL.createObjectURL(f), dur: 5, thumb: null };
+    const a = { id: id(), name: f.name, kind, file: f, url: URL.createObjectURL(f), dur: 5, thumb: null };
     if (kind === "image") { a.img = new Image(); a.img.src = a.url; await a.img.decode().catch(() => {}); a.w = a.img.naturalWidth; a.h = a.img.naturalHeight; a.thumb = a.url; }
     else {
       const m = document.createElement(kind === "video" ? "video" : "audio"); m.preload = "metadata"; m.src = a.url;
@@ -132,11 +132,18 @@ function maxDur(c) { const a = S.assets[c.asset]; return (!a || a.kind === "imag
 function targetTime(c, t) { return c.in + (t - c.start) * c.speed; }
 const fadeF = (c, t) => { let f = 1; if (c.fin > 0) f = Math.min(f, (t - c.start) / c.fin); if (c.fout > 0) f = Math.min(f, (c.start + c.dur - t) / c.fout); return Math.max(0, Math.min(1, f)); };
 const active = (c, t) => t >= c.start && t < c.start + c.dur;
-function render(t) {
+function render(t, ov) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const vs = S.clips.filter(c => c.track === "v" && active(c, t)).sort((a, b) => a.start - b.start);
   for (const c of vs) {
     const a = S.assets[c.asset]; let src = null;
+    const fr = ov && ov[c.id];
+    if (fr) {
+      const rot = a.dmx.rot, fw = fr.displayWidth, fh = fr.displayHeight, sw = rot % 180 ? fh : fw, sh = rot % 180 ? fw : fh, k = Math.min(cv.width / sw, cv.height / sh);
+      ctx.globalAlpha = fadeF(c, t); ctx.filter = ((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")).trim() || "none";
+      ctx.save(); ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate(rot * Math.PI / 180); ctx.drawImage(fr, -fw * k / 2, -fh * k / 2, fw * k, fh * k); ctx.restore();
+      ctx.filter = "none"; ctx.globalAlpha = 1; continue;
+    }
     if (a.kind === "image") src = a.img; else { const e = elFor(c); if (e) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); } }
     const w = a.kind === "image" ? a.w : src && src.videoWidth, h = a.kind === "image" ? a.h : src && src.videoHeight;
     if (!src || !w) continue;
@@ -321,7 +328,7 @@ $("#srtFile").onchange = async e => { const f = e.target.files[0]; if (f) parseS
 $("#propBody").addEventListener("change", commit);
 $("#btnUndo").onclick = () => undoTo(H.i - 1); $("#btnRedo").onclick = () => undoTo(H.i + 1);
 $("#btnPlay").onclick = () => S.playing ? stop() : play();
-$("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = doExport;
+$("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = () => exportAuto();
 $("#btnLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; applyLang(); };
 $("#zoom").oninput = e => { S.pps = +e.target.value; renderTimeline(); };
 $("#aspect").onchange = e => { const [w, h] = e.target.value.split("x"); cv.width = +w; cv.height = +h; render(S.t); };
@@ -344,7 +351,7 @@ async function peaks(a) {
     const buf = await (await fetch(a.url)).arrayBuffer(); if (buf.byteLength > 300e6) return;
     const d = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf), ch = d.getChannelData(0), n = Math.min(4000, Math.ceil(d.duration * 40)), out = new Float32Array(n), step = ch.length / n;
     for (let i = 0; i < n; i++) { let m = 0; const e = Math.min(ch.length, (i + 1) * step | 0); for (let j = i * step | 0; j < e; j += 8) m = Math.max(m, Math.abs(ch[j])); out[i] = m; }
-    a.peaks = out; a.pd = d.duration; renderTimeline();
+    a.peaks = out; a.pd = d.duration; a.buf = d; renderTimeline();
   } catch (e) { /* no audio track */ }
 }
 function drawWave(c, cvs) {
@@ -352,4 +359,151 @@ function drawWave(c, cvs) {
   const w = cvs.width = Math.max(8, c.dur * S.pps | 0), h = cvs.height = 48, g = cvs.getContext("2d"), n = a.peaks.length;
   g.fillStyle = "#ffffffa0";
   for (let x = 0; x < w; x++) { const ts = c.in + (x / S.pps) * c.speed, k = Math.min(n - 1, ts / a.pd * n | 0), v = Math.min(1, a.peaks[k] * 1.4 * (c.vol || 1)); g.fillRect(x, h / 2 - v * h / 2, 1, Math.max(1, v * h)); }
+}
+
+// ---------- fast export (WebCodecs, faster than real time when the device allows) ----------
+let exporting = false;
+async function pickFormat() {
+  if (!window.VideoEncoder || !window.AudioEncoder || !window.OffscreenCanvas) return null;
+  const W = cv.width, H = cv.height, vb = Math.round(W * H * 30 * 0.12);
+  const vcfg = c => ({ codec: c, width: W, height: H, bitrate: vb, framerate: 30 });
+  const ok = async (kind, cfg) => { try { return (await (kind === "v" ? VideoEncoder : AudioEncoder).isConfigSupported(cfg)).supported; } catch (e) { return false; } };
+  const aac = { codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 }, opus = { codec: "opus", sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 };
+  const force = window.__forceFmt;
+  if (force !== "webm") for (const c of ["avc1.640034", "avc1.640028", "avc1.64001f", "avc1.42001f"])
+    if (await ok("v", vcfg(c)) && await ok("a", aac)) return { ext: "mp4", v: vcfg(c), a: aac, vc: "avc", ac: "aac" };
+  if (force === "mp4opus") for (const c of ["avc1.640028", "avc1.64001f"]) if (await ok("v", vcfg(c)) && await ok("a", opus)) return { ext: "mp4", v: vcfg(c), a: opus, vc: "avc", ac: "opus" };
+  for (const c of ["vp09.00.40.08", "vp09.00.10.08", "vp8"]) if (await ok("v", vcfg(c)) && await ok("a", opus)) return { ext: "webm", v: vcfg(c), a: opus, vc: c.startsWith("vp09") ? "vp9" : "vp8", ac: "opus" };
+  return null;
+}
+async function exportAuto() {
+  if (exporting || !S.clips.length) return;
+  stop(); const f = await pickFormat();
+  if (!f) { const m = $("#exportMsg"); m.hidden = false; m.textContent = t("noFast"); return doExport(); }
+  exporting = true;
+  try { await fastExport(f); } catch (e) { console.error(e); $("#exportMsg").textContent = "Export failed: " + (e.message || e); }
+  exporting = false;
+}
+async function mixAudio(dur) {
+  const SR = 48000, oc = new OfflineAudioContext(2, Math.max(1, Math.ceil(dur * SR)), SR);
+  for (const c of S.clips) {
+    if (c.track === "t") continue; const a = S.assets[c.asset]; if (!a || a.kind === "image") continue;
+    if (!a.buf) { try { a.buf = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await (await fetch(a.url)).arrayBuffer()); } catch (e) { continue; } }
+    const src = oc.createBufferSource(), g = oc.createGain(), end = c.start + c.dur;
+    src.buffer = a.buf; src.playbackRate.value = c.speed;
+    g.gain.setValueAtTime(c.fin > 0 ? 0 : c.vol, c.start);
+    if (c.fin > 0) g.gain.linearRampToValueAtTime(c.vol, c.start + c.fin);
+    if (c.fout > 0) { g.gain.setValueAtTime(c.vol, Math.max(c.start + (c.fin || 0), end - c.fout)); g.gain.linearRampToValueAtTime(0, end); }
+    src.connect(g); g.connect(oc.destination); src.start(c.start, c.in, c.dur * c.speed);
+  }
+  return oc.startRendering();
+}
+async function seekAll(tm, skip) {
+  const jobs = [];
+  for (const c of S.clips) {
+    if (c.track !== "v" || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video" || (skip && skip[c.id])) continue;
+    const el = elFor(c).el, tt = targetTime(c, tm);
+    for (let k = 0; el.readyState < 2 && k < 500; k++) { if (k === 0) el.load(); await new Promise(r => setTimeout(r, 10)); }
+    if (Math.abs(el.currentTime - tt) > 0.0005) jobs.push(new Promise(r => { const d = () => r(); el.addEventListener("seeked", d, { once: true }); setTimeout(r, 3000); el.currentTime = tt; }));
+  }
+  await Promise.all(jobs);
+}
+async function fastExport(f) {
+  const msg = $("#exportMsg"); msg.hidden = false;
+  const fps = 30, dur = total(), n = Math.ceil(dur * fps), W = cv.width, H = cv.height, t0w = performance.now();
+  msg.textContent = t("rendering") + " (audio)...";
+  const ab = await mixAudio(dur);
+  let muxer;
+  if (f.ext === "mp4") muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H }, audio: { codec: f.ac, numberOfChannels: 2, sampleRate: 48000 }, fastStart: "in-memory" });
+  else muxer = new WebMMuxer.Muxer({ target: new WebMMuxer.ArrayBufferTarget(), video: { codec: f.vc === "vp9" ? "V_VP9" : "V_VP8", width: W, height: H, frameRate: fps }, audio: { codec: "A_OPUS", numberOfChannels: 2, sampleRate: 48000 } });
+  let err = null;
+  const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => err = e });
+  venc.configure(f.v);
+  const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => err = e });
+  aenc.configure(f.a);
+  const srcs = {}, used = { dec: 0, seek: 0 };
+  const ch = [ab.getChannelData(0), ab.getChannelData(ab.numberOfChannels > 1 ? 1 : 0)], CH = 48000;
+  for (let o = 0; o < ab.length; o += CH) {
+    const len = Math.min(CH, ab.length - o), d = new Float32Array(len * 2); d.set(ch[0].subarray(o, o + len), 0); d.set(ch[1].subarray(o, o + len), len);
+    const ad = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round(o * 1e6 / 48000), data: d });
+    aenc.encode(ad); ad.close();
+  }
+  for (let i = 0; i < n; i++) {
+    if (err) throw err;
+    const tm = i / fps, ov = {}, skip = {};
+    for (const c of S.clips) {
+      if (c.track !== "v" || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video") continue;
+      if (srcs[c.id] === undefined) { const dm = await demux(a); srcs[c.id] = dm ? new FrameSrc(c, dm) : null; if (dm) used.dec++; else used.seek++; }
+      if (srcs[c.id]) { skip[c.id] = 1; ov[c.id] = await srcs[c.id].frameAt(targetTime(c, tm)); }
+    }
+    for (const k in srcs) if (srcs[k] && !skip[k] && !srcs[k].closed && tm >= clipById(k)?.start + clipById(k)?.dur) srcs[k].close();
+    await seekAll(tm, skip); render(tm, ov);
+    const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+    venc.encode(fr, { keyFrame: i % 60 === 0 }); fr.close();
+    while (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
+    if (i % 5 === 0) { msg.textContent = t("rendering") + " " + Math.round(100 * i / n) + "%"; S.t = tm; updateHead(); await new Promise(r => setTimeout(r)); }
+  }
+  Object.values(srcs).forEach(x => x && x.close());
+  await venc.flush(); await aenc.flush(); venc.close(); aenc.close(); muxer.finalize();
+  const blob = new Blob([muxer.target.buffer], { type: f.ext === "mp4" ? "video/mp4" : "video/webm" });
+  const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "cutline-export." + f.ext; a.click();
+  const secs = (performance.now() - t0w) / 1000;
+  msg.textContent = t("done") + " (" + f.ext.toUpperCase() + ", " + (blob.size / 1e6).toFixed(1) + " MB, " + secs.toFixed(1) + "s for " + dur.toFixed(1) + "s video)";
+  window.__lastExport = { used, ext: f.ext, size: blob.size, url: u, secs, dur, ac: f.ac, vc: f.vc };
+}
+
+// ---------- demux + WebCodecs decode (MP4/MOV sources) ----------
+let MB = null;
+async function demux(a) {
+  if (a.dmx !== undefined) return a.dmx;
+  a.dmx = null;
+  try {
+    if (!window.VideoDecoder || !a.file || a.file.size > 1.5e9) return null;
+    MB = MB || await import("./mp4box.all.mjs");
+    const ab = await a.file.arrayBuffer(); ab.fileStart = 0;
+    const f = MB.createFile(), samples = []; let tr = null;
+    await new Promise((res, rej) => {
+      f.onError = rej; f.onSamples = (id, u, ss) => { for (const x of ss) samples.push(x); };
+      f.onReady = info => { tr = info.videoTracks[0]; if (!tr) return rej(new Error("no video track")); f.setExtractionOptions(tr.id, null, { nbSamples: 1e7 }); f.start(); res(); };
+      f.appendBuffer(ab); f.flush();
+    });
+    if (!tr || samples.length < tr.nb_samples) return null;
+    const trak = f.getTrackById(tr.id), e = trak.mdia.minf.stbl.stsd.entries[0], box = e.avcC || e.hvcC;
+    let desc; if (box) { const ds = new MB.DataStream(); box.write(ds); desc = new Uint8Array(ds.buffer, 8); }
+    const cfg = { codec: tr.codec, codedWidth: tr.video.width, codedHeight: tr.video.height }; if (desc) cfg.description = desc;
+    if (!(await VideoDecoder.isConfigSupported(cfg)).supported) return null;
+    const m = trak.tkhd.matrix, ang = Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI), rot = ((ang % 360) + 360) % 360;
+    let org = Infinity; for (const x of samples) org = Math.min(org, x.cts);
+    return a.dmx = { samples, cfg, rot: [0, 90, 180, 270].includes(rot) ? rot : 0, org: org / samples[0].timescale, ts: samples[0].timescale };
+  } catch (e) { console.warn("demux failed, using seek fallback", e); return null; }
+}
+class FrameSrc {
+  constructor(c, dm) {
+    this.dm = dm; this.q = []; this.done = false; this.closed = false; this.flushed = false; this.wake = null;
+    const sm = dm.samples, ts = dm.ts, s0 = (c.in + dm.org) * ts; this.endTs = (c.in + c.dur * c.speed + dm.org + 1) * ts; this.org = dm.org;
+    let p = 0, best = -Infinity; sm.forEach((x, i) => { if (x.cts <= s0 + 1 && x.cts > best) { best = x.cts; p = i; } });
+    let j = p; while (j > 0 && !sm[j].is_sync) j--; this.i = j;
+    this.dec = new VideoDecoder({ output: fr => { if (this.closed) fr.close(); else { this.q.push(fr); if (this.wake) this.wake(); } }, error: e => { this.err = e; this.done = true; } });
+    this.dec.configure(dm.cfg);
+  }
+  async pump() {
+    const sm = this.dm.samples; let fed = 0;
+    while (this.i < sm.length && this.dec.decodeQueueSize < 6 && fed < 4) {
+      const x = sm[this.i];
+      if (x.dts > this.endTs) { this.i = sm.length; break; }
+      this.dec.decode(new EncodedVideoChunk({ type: x.is_sync ? "key" : "delta", timestamp: Math.round(x.cts * 1e6 / x.timescale), duration: Math.round(x.duration * 1e6 / x.timescale), data: x.data })); this.i++; fed++;
+    }
+    if (this.i >= sm.length && !this.flushed) { this.flushed = true; try { await this.dec.flush(); } catch (e) {} this.done = true; return; }
+    await new Promise(r => { this.wake = r; setTimeout(r, 15); });
+  }
+  async frameAt(sec) {
+    const tgt = (sec + this.org) * 1e6;
+    for (;;) {
+      while (this.q.length > 1 && this.q[1].timestamp <= tgt) this.q.shift().close();
+      if (this.q.length > 1 || this.done) break;
+      await this.pump();
+    }
+    return this.q[0] || null;
+  }
+  close() { if (this.closed) return; this.closed = true; this.q.forEach(f => f.close()); this.q = []; try { this.dec.close(); } catch (e) {} }
 }
