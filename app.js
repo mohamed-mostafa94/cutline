@@ -27,10 +27,12 @@ function applyLang() {
 // ---------- state ----------
 const S = { assets: {}, clips: [], sel: null, sels: [], t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1" };
 function setSel(id, add) {
+  const was = S.sel;
   if (!add) S.sels = id ? [id] : [];
   else if (S.sels.includes(id)) S.sels = S.sels.filter(x => x !== id);
   else S.sels = [...S.sels, id];
   S.sel = S.sels.length ? S.sels[S.sels.length - 1] : null;
+  if (S.sel !== was && toolOpen && toolOpen !== "media" && toolOpen !== "props") renderToolBody();
 }
 function selSet() { return new Set(S.sels && S.sels.includes(S.sel) ? S.sels : (S.sel ? [S.sel] : [])); }
 let exporting = false;
@@ -473,9 +475,16 @@ function updateHead() {
   if (!sbDrag && sb) { const T = total(); sb.value = T > 0 ? Math.round(S.t / T * 1000) : 0; }
   if (!tlDrag) tlGo(S.t);
   syncGutter();
+  pinLabels();
+}
+function pinLabels() { // track labels stay at the left edge while the strip scrolls sideways
+  const sc = $("#tlScroll"); if (!sc) return;
+  const sl = sc.scrollLeft;
+  document.querySelectorAll(".track .lbl").forEach(l => { l.style.transform = sl ? "translateX(" + sl + "px)" : ""; });
 }
 {
   const sc = $("#tlScroll");
+  sc.addEventListener("scroll", pinLabels, { passive: true });
   sc.addEventListener("pointerdown", e => { if (e.pointerType === "touch") tlDrag = true; }, { capture: true, passive: true });
   const tlUp = () => { tlDrag = false; };
   window.addEventListener("pointerup", tlUp); window.addEventListener("pointercancel", tlUp);
@@ -1044,7 +1053,14 @@ function toolTap(id, kind) {
     else if (id === "export") { const b = document.querySelector('#toolBar button[data-tool="export"]'); openExpMenu(b || $("#btnExport")); }
     return;
   }
+  // desktop already shows the full Properties panel on the right, so the tool points at it
+  if (id === "props" && !isMob()) { showTool(null); flashProps(); return; }
   showTool(toolOpen === id ? null : id);
+}
+function flashProps() {
+  const p = $("#props"); if (!p) return;
+  p.classList.add("flash"); clearTimeout(flashProps.tm);
+  flashProps.tm = setTimeout(() => p.classList.remove("flash"), 1400);
 }
 function updateToolState() {
   const b = document.querySelector('#toolBar button[data-tool="delete"]');
@@ -1067,7 +1083,7 @@ function renderToolBody() {
   if (toolOpen === "props") { renderProps(); return; }
   if (toolOpen === "text") {
     box.innerHTML = `<div class="btnrow"><button id="q_text">${t("addText")}</button><button id="q_srt">${t("srt")}</button></div>`;
-    $("#q_text").onclick = () => { addText(); showTool("props"); };
+    $("#q_text").onclick = () => { addText(); if (isMob()) showTool("props"); else { showTool(null); flashProps(); } };
     $("#q_srt").onclick = () => $("#srtFile").click();
     return;
   }
@@ -1205,8 +1221,8 @@ $("#tpClose").onclick = () => showTool(null);
     commit(); renderTimeline(); render(S.t); if (toolOpen) renderToolBody();
   };
   document.querySelectorAll("#addRows .addrow").forEach(b => b.onclick = () => {
-    showTool(b.dataset.act);
-    $("#toolPanel").scrollIntoView({ block: "nearest" });
+    showTool(toolOpen === b.dataset.act ? null : b.dataset.act);
+    if (isMob()) $("#toolPanel").scrollIntoView({ block: "nearest" });
   });
 }
 buildToolBar();
