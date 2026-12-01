@@ -1194,7 +1194,7 @@ offerRestore();
 function setZoom(v, anchorX) {
   const sc = $("#tlScroll"), old = S.pps, nv = Math.max(20, Math.min(300, v)); if (nv === old) return;
   const ax = anchorX ?? sc.clientWidth / 2, tt = (sc.scrollLeft + ax - TLX) / old;
-  S.pps = nv; $("#zoom").value = nv; renderTimeline(); scrollProg++; sc.scrollLeft = Math.max(0, tt * nv + TLX - ax); requestAnimationFrame(() => { scrollProg = Math.max(0, scrollProg - 1); });
+  S.pps = nv; $("#zoom").value = nv; renderTimeline(); scrollProg++; sc.scrollLeft = Math.max(0, tt * nv + TLX - ax); requestAnimationFrame(() => { scrollProg = Math.max(0, scrollProg - 1); }); tlGo(S.t);
 }
 $("#zoom").oninput = e => setZoom(+e.target.value);
 $("#btnZin").onclick = () => setZoom(S.pps * 1.4); $("#btnZout").onclick = () => setZoom(S.pps / 1.4);
