@@ -160,3 +160,12 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 
 /* M21: undo/redo beside play */
 .transport #btnUndo,.transport #btnRedo{min-width:44px;font-size:16px;line-height:1;padding:6px 10px}
+
+/* M22: export quality menu */
+#expMenu{position:fixed;z-index:60;min-width:210px;background:#1c1f26;border:1px solid #3a4050;border-radius:10px;padding:6px;box-shadow:0 10px 30px #000b}
+#expMenu[hidden]{display:none!important}
+#expMenu .emTitle{font-size:11px;font-weight:700;color:#98a2b3;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px 4px}
+#expMenu .emOpt{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;background:none;border:none;padding:10px 8px;border-radius:8px;font-size:14px;color:#e8eaee;min-height:44px}
+#expMenu .emOpt:hover{background:#2a2f3a}
+#expMenu .emOpt.on{background:#2f7df62e;color:#7cc4ff}
+#expMenu .emOpt small{color:#8a94a6;font-size:11px;direction:ltr}

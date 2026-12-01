@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cutline - video editor in your browser</title>
 <meta name="description" content="Cutline is a free video editor that runs entirely in your browser: trim, split, merge, add text and subtitles, adjust audio, apply filters and export - no uploads, no server.">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <header>
@@ -22,7 +22,7 @@
     <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
     <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
     <select id="langSel" title="Language"></select>
-    <div class="ver">Cutline v1.22</div>
+    <div class="ver">Cutline v1.23</div>
   </div>
 </header>
 <main>
@@ -63,6 +63,7 @@
     <div id="clipGutter" hidden><img alt="" draggable="false"><button id="cgMute" title="Mute">&#128266;</button></div>
   </div>
 </section>
+<div id="expMenu" hidden></div>
 <div id="addRows">
   <button class="addrow" data-act="audio">&#43; <span data-i="addAudioRow">Add audio</span></button>
   <button class="addrow" data-act="text">&#43; <span data-i="addTextRow">Add text</span></button>
@@ -72,10 +73,10 @@
   <div id="tpBody"></div>
 </div>
 <nav id="toolBar"></nav>
-<script src="langs.js?v=22"></script>
-<script src="fix-webm-duration.js?v=22"></script>
-<script src="mp4-muxer.js?v=22"></script>
-<script src="webm-muxer.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="langs.js?v=23"></script>
+<script src="fix-webm-duration.js?v=23"></script>
+<script src="mp4-muxer.js?v=23"></script>
+<script src="webm-muxer.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

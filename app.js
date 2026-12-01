@@ -739,7 +739,7 @@ async function doExport() {
   if (ext === "webm" && window.ysFixWebmDuration) blob = await new Promise(r => ysFixWebmDuration(blob, total() * 1000, r, { logger: false }));
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "cutline-export." + ext; a.click();
   msg.textContent = t("done") + " (" + ext + ", " + (blob.size / 1e6).toFixed(1) + " MB)";
-  window.__lastExport = { ext, size: blob.size, url: u };
+  window.__lastExport = { ext, size: blob.size, url: u, w: cv.width, h: cv.height };
 }
 
 // ---------- wiring ----------
@@ -755,7 +755,7 @@ $("#btnPlay").onclick = () => S.playing ? stop() : play();
 const updPQ = () => $("#btnPQ").classList.toggle("on", S.pvFast);
 $("#btnPQ").onclick = () => { S.pvFast = !S.pvFast; localStorage.setItem("cutline.pvFast", S.pvFast ? "1" : "0"); updPQ(); render(S.t); };
 updPQ();
-$("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = () => exportAuto();
+$("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = ev => openExpMenu(ev.currentTarget);
 const langSel = $("#langSel");
 for (const [code, name] of Object.entries(LANGS)) { const o = document.createElement("option"); o.value = code; o.textContent = name; langSel.appendChild(o); }
 langSel.value = lang;
@@ -810,13 +810,37 @@ async function pickFormat() {
   for (const c of ["vp09.00.40.08", "vp09.00.10.08", "vp8"]) if (await ok("v", vcfg(c)) && await ok("a", opus)) return { ext: "webm", v: vcfg(c), a: opus, vc: c.startsWith("vp09") ? "vp9" : "vp8", ac: "opus" };
   return null;
 }
+let expH = 0; // 0 = project size, otherwise target height in px
+function expDims(h) {
+  if (!h) return [cv.width, cv.height];
+  const k = h / cv.height, w = Math.max(2, Math.round(cv.width * k / 2) * 2);
+  return [w, h];
+}
+function openExpMenu(anchor) {
+  const m = $("#expMenu"); if (!m) return;
+  const opts = [[0, t("qProject")], [1080, "1080p"], [720, "720p"], [480, "480p"], [360, "360p"]];
+  m.innerHTML = `<div class="emTitle">${t("expQ")}</div>` + opts.map(([h, label]) => {
+    const [w2, h2] = expDims(h);
+    return `<button class="emOpt${h === expH ? " on" : ""}" data-h="${h}"><span>${label}</span><small>${w2}\u00D7${h2}</small></button>`;
+  }).join("");
+  m.hidden = false;
+  const r = anchor.getBoundingClientRect(), mh = m.offsetHeight || 200;
+  m.style.left = Math.max(8, Math.min(window.innerWidth - (m.offsetWidth || 220) - 8, r.left + r.width / 2 - (m.offsetWidth || 220) / 2)) + "px";
+  if (r.bottom + 6 + mh > window.innerHeight) m.style.top = Math.max(8, r.top - mh - 6) + "px"; else m.style.top = (r.bottom + 6) + "px";
+  m.querySelectorAll(".emOpt").forEach(b => b.onclick = ev => { ev.stopPropagation(); expH = +b.dataset.h; m.hidden = true; exportAuto(); });
+}
+document.addEventListener("pointerdown", ev => { const m = $("#expMenu"); if (m && !m.hidden && !ev.target.closest("#expMenu")) m.hidden = true; }, true);
 async function exportAuto() {
   if (exporting || !S.clips.length) return;
-  stop(); const f = await pickFormat();
-  if (!f) { const m = $("#exportMsg"); m.hidden = false; m.textContent = t("noFast"); return doExport(); }
-  exporting = true;
-  try { await fastExport(f); } catch (e) { console.error(e); $("#exportMsg").textContent = t("exportFail") + (e.message || e); }
-  exporting = false;
+  const ow = cv.width, oh = cv.height;
+  if (expH) { const [w2, h2] = expDims(expH); cv.width = w2; cv.height = h2; render(S.t); }
+  try {
+    stop(); const f = await pickFormat();
+    if (!f) { const m = $("#exportMsg"); m.hidden = false; m.textContent = t("noFast"); return await doExport(); }
+    exporting = true;
+    try { await fastExport(f); } catch (e) { console.error(e); $("#exportMsg").textContent = t("exportFail") + (e.message || e); }
+    exporting = false;
+  } finally { if (expH) { cv.width = ow; cv.height = oh; render(S.t); } }
 }
 const mixNotes = { big: 0, bad: 0 };
 async function mixAudio(dur) {
@@ -904,7 +928,7 @@ async function fastExport(f) {
   if (mixNotes.big) notes.push(mixNotes.big + " " + t("skipBig"));
   if (mixNotes.bad) notes.push(mixNotes.bad + " " + t("skipBad"));
   msg.textContent = t("done") + " (" + f.ext.toUpperCase() + ", " + (blob.size / 1e6).toFixed(1) + " MB, " + secs.toFixed(1) + "s for " + dur.toFixed(1) + "s video)" + (notes.length ? " - " + notes.join("; ") : "");
-  window.__lastExport = { used, ext: f.ext, size: blob.size, url: u, secs, dur, ac: f.ac, vc: f.vc };
+  window.__lastExport = { used, ext: f.ext, size: blob.size, url: u, secs, dur, ac: f.ac, vc: f.vc, w: W, h: H };
 }
 
 // ---------- demux + WebCodecs decode (MP4/MOV sources) ----------
@@ -1017,7 +1041,7 @@ function buildToolBar() {
 function toolTap(id, kind) {
   if (kind === "act") {
     if (id === "delete") { if (S.sel) del(); }
-    else if (id === "export") exportAuto();
+    else if (id === "export") { const b = document.querySelector('#toolBar button[data-tool="export"]'); openExpMenu(b || $("#btnExport")); }
     return;
   }
   showTool(toolOpen === id ? null : id);
