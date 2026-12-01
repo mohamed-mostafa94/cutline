@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#14161a;color:#e8eaee;font:14px system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+html,body{margin:0;height:100%;height:100dvh;background:#14161a;color:#e8eaee;font:14px system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
 body{display:flex;flex-direction:column}
 header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#1c1f26;border-bottom:1px solid #2a2e38;position:relative}
 #hdrMore,#trMore{display:contents}
@@ -19,7 +19,7 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .asset .ph{display:flex;align-items:center;justify-content:center;font-size:18px}
 .asset .nm{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .asset small{color:#8a94a6}
-#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;min-width:0;position:relative}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;min-width:0;min-height:0;position:relative}
 #stage:fullscreen{background:#0e1014}
 #stage:fullscreen #cv{max-height:none;flex:1;min-height:0}
 #coverSel{position:absolute;cursor:crosshair;touch-action:none;z-index:5;background:#4f8cff11}
@@ -60,17 +60,17 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
  button,select{min-height:44px}
  .chk{min-height:44px}
  .transport button{min-width:44px}
- main{flex-direction:column;position:relative;flex:none}
+ main{flex-direction:column;position:relative;flex:1;min-height:0}
  aside{display:none;position:absolute;left:0;right:0;bottom:0;width:auto!important;max-height:60%;z-index:20;border-top:1px solid #2a2e38;box-shadow:0 -6px 20px #000a}
  body.showMedia #media{display:block}
  body.showProps #props{display:block}
  .mob{display:inline-block}
  .x.mob{display:block;min-height:36px!important}
- #stage{padding:6px;justify-content:flex-start}
+ #stage{padding:6px;justify-content:center}
  .transport{flex-wrap:wrap;justify-content:center;gap:6px}
- #cv{max-height:38vh}
- #timeline{flex:1;height:auto;min-height:230px}
- .track{height:50px}
+ #cv{max-height:calc(100% - 108px)}
+ #timeline{flex:none;height:auto;min-height:264px}
+ .track{height:60px}
  .clip .h{width:20px}
  .tjb{width:26px;height:26px;font-size:12px;top:12px}
  #time{min-width:100px}
