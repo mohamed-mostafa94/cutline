@@ -26,7 +26,7 @@ function applyLang() {
 
 // ---------- state ----------
 const S = { assets: {}, clips: [], sel: null, sels: [], t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1",
-  enhQ: localStorage.getItem("cutline.enhQ") !== "0", poster: null };
+  enhQ: localStorage.getItem("cutline.enhQ") === "1", poster: null }; // enhancement is opt-in: it costs export time
 function setSel(id, add) {
   const was = S.sel;
   if (!add) S.sels = id ? [id] : [];
@@ -835,7 +835,7 @@ function openExpMenu(anchor) {
   m.innerHTML = `<div class="emTitle">${t("expQ")}</div>` + opts.map(([h, label]) => {
     const [w2, h2] = expDims(h);
     return `<button class="emOpt${h === expH ? " on" : ""}" data-h="${h}"><span>${label}</span><small>${w2}\u00D7${h2}</small></button>`;
-  }).join("") + `<button class="emOpt emChk${S.enhQ ? " on" : ""}" data-enh="1"><span>${t("enhQ")}</span><small>${S.enhQ ? "ON" : "OFF"}</small></button>`;
+  }).join("") + `<button class="emOpt emChk${S.enhQ ? " on" : ""}" data-enh="1"><span>${t("enhQ")}</span><small>${S.enhQ ? "ON" : "OFF"}</small></button>` + (S.enhQ ? `<div class="emNote">${t("enhSlow")}</div>` : "");
   m.hidden = false;
   const r = anchor.getBoundingClientRect(), mh = m.offsetHeight || 200;
   m.style.left = Math.max(8, Math.min(window.innerWidth - (m.offsetWidth || 220) - 8, r.left + r.width / 2 - (m.offsetWidth || 220) / 2)) + "px";

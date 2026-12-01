@@ -70,17 +70,17 @@ L10N.ur = { aspectT: "پہلو تناسب", expQ: "ایکسپورٹ معیار",
 
 // M26 additions: cover image (poster) and export quality enhancement
 const L10N_EXTRA = {
-  en: { poster: "Cover image", posterSet: "Use this frame", posterDl: "Save cover (JPG)", posterClr: "Clear", posterHint: "Scrub to a frame you like, then press Use this frame.", enhQ: "Enhance quality" },
-  ar: { poster: "صورة الغلاف", posterSet: "استخدم الفريم ده", posterDl: "حفظ الغلاف (JPG)", posterClr: "مسح", posterHint: "روح على الفريم اللي يعجبك واضغط استخدم الفريم ده.", enhQ: "تحسين الجودة" },
-  fr: { poster: "Image de couverture", posterSet: "Utiliser cette image", posterDl: "Enregistrer la couverture (JPG)", posterClr: "Effacer", posterHint: "Placez-vous sur l'image voulue, puis appuyez sur Utiliser cette image.", enhQ: "Améliorer la qualité" },
-  de: { poster: "Titelbild", posterSet: "Dieses Bild verwenden", posterDl: "Titelbild speichern (JPG)", posterClr: "Entfernen", posterHint: "Zum gewünschten Bild springen und dann Dieses Bild verwenden drücken.", enhQ: "Qualität verbessern" },
-  es: { poster: "Imagen de portada", posterSet: "Usar este fotograma", posterDl: "Guardar portada (JPG)", posterClr: "Quitar", posterHint: "Ve al fotograma que quieras y pulsa Usar este fotograma.", enhQ: "Mejorar calidad" },
-  pt: { poster: "Imagem de capa", posterSet: "Usar este quadro", posterDl: "Salvar capa (JPG)", posterClr: "Limpar", posterHint: "Vá até o quadro desejado e toque em Usar este quadro.", enhQ: "Melhorar qualidade" },
-  hi: { poster: "कवर इमेज", posterSet: "यह फ़्रेम चुनें", posterDl: "कवर सेव करें (JPG)", posterClr: "हटाएँ", posterHint: "जिस फ़्रेम को चाहें उस पर जाएँ, फिर यह फ़्रेम चुनें दबाएँ।", enhQ: "क्वालिटी सुधारें" },
-  ru: { poster: "Обложка", posterSet: "Взять этот кадр", posterDl: "Сохранить обложку (JPG)", posterClr: "Убрать", posterHint: "Перейдите на нужный кадр и нажмите Взять этот кадр.", enhQ: "Улучшить качество" },
-  tr: { poster: "Kapak görseli", posterSet: "Bu kareyi kullan", posterDl: "Kapağı kaydet (JPG)", posterClr: "Kaldır", posterHint: "İstediğiniz kareye gidin ve Bu kareyi kullan düğmesine basın.", enhQ: "Kaliteyi iyileştir" },
-  id: { poster: "Gambar sampul", posterSet: "Pakai bingkai ini", posterDl: "Simpan sampul (JPG)", posterClr: "Hapus", posterHint: "Pindah ke bingkai yang diinginkan, lalu tekan Pakai bingkai ini.", enhQ: "Tingkatkan kualitas" },
-  ur: { poster: "کور امیج", posterSet: "یہ فریم رکھیں", posterDl: "کور محفوظ کریں (JPG)", posterClr: "ہٹائیں", posterHint: "پسند کا فریم منتخب کریں، پھر یہ فریم رکھیں دبائیں۔", enhQ: "کوالٹی بہتر کریں" }
+  en: { poster: "Cover image", posterSet: "Use this frame", posterDl: "Save cover (JPG)", posterClr: "Clear", posterHint: "Scrub to a frame you like, then press Use this frame.", enhQ: "Enhance quality", enhSlow: "Slower export" },
+  ar: { poster: "صورة الغلاف", posterSet: "استخدم الفريم ده", posterDl: "حفظ الغلاف (JPG)", posterClr: "مسح", posterHint: "روح على الفريم اللي يعجبك واضغط استخدم الفريم ده.", enhQ: "تحسين الجودة", enhSlow: "التصدير هيبقى أبطأ" },
+  fr: { poster: "Image de couverture", posterSet: "Utiliser cette image", posterDl: "Enregistrer la couverture (JPG)", posterClr: "Effacer", posterHint: "Placez-vous sur l'image voulue, puis appuyez sur Utiliser cette image.", enhQ: "Améliorer la qualité", enhSlow: "Export plus lent" },
+  de: { poster: "Titelbild", posterSet: "Dieses Bild verwenden", posterDl: "Titelbild speichern (JPG)", posterClr: "Entfernen", posterHint: "Zum gewünschten Bild springen und dann Dieses Bild verwenden drücken.", enhQ: "Qualität verbessern", enhSlow: "Export dauert länger" },
+  es: { poster: "Imagen de portada", posterSet: "Usar este fotograma", posterDl: "Guardar portada (JPG)", posterClr: "Quitar", posterHint: "Ve al fotograma que quieras y pulsa Usar este fotograma.", enhQ: "Mejorar calidad", enhSlow: "Exportación más lenta" },
+  pt: { poster: "Imagem de capa", posterSet: "Usar este quadro", posterDl: "Salvar capa (JPG)", posterClr: "Limpar", posterHint: "Vá até o quadro desejado e toque em Usar este quadro.", enhQ: "Melhorar qualidade", enhSlow: "Exportação mais lenta" },
+  hi: { poster: "कवर इमेज", posterSet: "यह फ़्रेम चुनें", posterDl: "कवर सेव करें (JPG)", posterClr: "हटाएँ", posterHint: "जिस फ़्रेम को चाहें उस पर जाएँ, फिर यह फ़्रेम चुनें दबाएँ।", enhQ: "क्वालिटी सुधारें", enhSlow: "एक्सपोर्ट धीमा होगा" },
+  ru: { poster: "Обложка", posterSet: "Взять этот кадр", posterDl: "Сохранить обложку (JPG)", posterClr: "Убрать", posterHint: "Перейдите на нужный кадр и нажмите Взять этот кадр.", enhQ: "Улучшить качество", enhSlow: "Экспорт медленнее" },
+  tr: { poster: "Kapak görseli", posterSet: "Bu kareyi kullan", posterDl: "Kapağı kaydet (JPG)", posterClr: "Kaldır", posterHint: "İstediğiniz kareye gidin ve Bu kareyi kullan düğmesine basın.", enhQ: "Kaliteyi iyileştir", enhSlow: "Dışa aktarma yavaşlar" },
+  id: { poster: "Gambar sampul", posterSet: "Pakai bingkai ini", posterDl: "Simpan sampul (JPG)", posterClr: "Hapus", posterHint: "Pindah ke bingkai yang diinginkan, lalu tekan Pakai bingkai ini.", enhQ: "Tingkatkan kualitas", enhSlow: "Ekspor lebih lambat" },
+  ur: { poster: "کور امیج", posterSet: "یہ فریم رکھیں", posterDl: "کور محفوظ کریں (JPG)", posterClr: "ہٹائیں", posterHint: "پسند کا فریم منتخب کریں، پھر یہ فریم رکھیں دبائیں۔", enhQ: "کوالٹی بہتر کریں", enhSlow: "ایکسپورٹ سست ہوگا" }
 };
 for (const k in L10N_EXTRA) if (L10N[k]) Object.assign(L10N[k], L10N_EXTRA[k]);
 if (typeof window !== 'undefined') window.L10N = L10N;
