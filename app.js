@@ -26,7 +26,7 @@ function applyLang() {
 
 // ---------- state ----------
 const S = { assets: {}, clips: [], sel: null, sels: [], t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1",
-  enhQ: localStorage.getItem("cutline.enhQ") === "1", poster: null }; // enhancement is opt-in: it costs export time
+  enhQ: localStorage.getItem("cutline.enhQ") === "1", poster: null, coverFirst: localStorage.getItem("cutline.coverFirst") === "1" }; // enhancement is opt-in: it costs export time
 function setSel(id, add) {
   const was = S.sel;
   if (!add) S.sels = id ? [id] : [];
@@ -838,7 +838,7 @@ function openExpMenu(anchor) {
     const [w2, h2] = expDims(h);
     return `<button class="emOpt${h === expH ? " on" : ""}" data-h="${h}"><span>${label}</span><small>${w2}\u00D7${h2}</small></button>`;
   }).join("") + `<button class="emOpt emChk${S.enhQ ? " on" : ""}" data-enh="1"><span>${t("enhQ")}</span><small>${S.enhQ ? "ON" : "OFF"}</small></button>` + (S.enhQ ? `<div class="emNote">${t("enhSlow")}</div>` : "") +
-    `<button class="emOpt emCover" data-cover="1"><span>${t("poster")}</span><small>${S.poster ? (S.poster.img ? "\u2713" : fmt(S.poster.t)) : "+"}</small></button>`;
+    (S.poster ? `<button class="emOpt emChk${S.coverFirst ? " on" : ""}" data-cf="1"><span>${t("coverFirst")}</span><small>${S.coverFirst ? "ON" : "OFF"}</small></button>` : "") + `<button class="emOpt emCover" data-cover="1"><span>${t("poster")}</span><small>${S.poster ? (S.poster.img ? "\u2713" : fmt(S.poster.t)) : "+"}</small></button>`;
   m.hidden = false;
   const r = anchor.getBoundingClientRect(), mh = m.offsetHeight || 200;
   m.style.left = Math.max(8, Math.min(window.innerWidth - (m.offsetWidth || 220) - 8, r.left + r.width / 2 - (m.offsetWidth || 220) / 2)) + "px";
@@ -846,6 +846,7 @@ function openExpMenu(anchor) {
   m.querySelectorAll(".emOpt").forEach(b => b.onclick = ev => {
     ev.stopPropagation();
     if (b.dataset.enh) { S.enhQ = !S.enhQ; localStorage.setItem("cutline.enhQ", S.enhQ ? "1" : "0"); openExpMenu(anchor); return; }
+    if (b.dataset.cf) { S.coverFirst = !S.coverFirst; localStorage.setItem("cutline.coverFirst", S.coverFirst ? "1" : "0"); openExpMenu(anchor); return; }
     if (b.dataset.cover) { m.hidden = true; showTool("poster"); return; }
     expH = +b.dataset.h; m.hidden = true; exportAuto();
   });
@@ -907,6 +908,7 @@ async function seekAll(tm, skip) {
 async function fastExport(f) {
   const msg = $("#exportMsg"); msg.hidden = false;
   const fps = 30, dur = total(), n = Math.ceil(dur * fps), W = cv.width, H = cv.height, t0w = performance.now();
+  const lead = S.coverFirst && S.poster ? 1 : 0, LF = lead * fps; // cover shown as the first second of the video
   msg.textContent = t("rendering") + " (audio)...";
   const ab = await mixAudio(dur);
   let muxer;
@@ -919,10 +921,16 @@ async function fastExport(f) {
   aenc.configure(f.a);
   const srcs = {}, used = { dec: 0, seek: 0 };
   const ch = [ab.getChannelData(0), ab.getChannelData(ab.numberOfChannels > 1 ? 1 : 0)], CH = 48000;
+  if (lead) { const ad = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: 48000 * lead, numberOfChannels: 2, timestamp: 0, data: new Float32Array(48000 * lead * 2) }); aenc.encode(ad); ad.close(); }
   for (let o = 0; o < ab.length; o += CH) {
     const len = Math.min(CH, ab.length - o), d = new Float32Array(len * 2); d.set(ch[0].subarray(o, o + len), 0); d.set(ch[1].subarray(o, o + len), len);
-    const ad = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round(o * 1e6 / 48000), data: d });
+    const ad = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round((o + 48000 * lead) * 1e6 / 48000), data: d });
     aenc.encode(ad); ad.close();
+  }
+  if (lead) { // paint the cover once, encode it for the first second
+    if (S.poster.img) { const im = coverImg(); for (let k = 0; im && k < 200 && !(im.complete && im.naturalWidth); k++) await new Promise(r => setTimeout(r, 10)); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); if (im && im.naturalWidth) drawCoverFit(ctx, im, W, H); }
+    else { await seekAll(S.poster.t, {}); render(S.poster.t); }
+    for (let k = 0; k < LF; k++) { const fr = new VideoFrame(cv, { timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps) }); venc.encode(fr, { keyFrame: k === 0 }); fr.close(); while (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5)); }
   }
   for (let i = 0; i < n; i++) {
     if (err) throw err;
@@ -934,7 +942,7 @@ async function fastExport(f) {
     }
     for (const k in srcs) if (srcs[k] && !skip[k] && !srcs[k].closed && tm >= clipById(k)?.start + clipById(k)?.dur) srcs[k].close();
     await seekAll(tm, skip); render(tm, ov);
-    const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+    const fr = new VideoFrame(cv, { timestamp: Math.round((i + LF) * 1e6 / fps), duration: Math.round(1e6 / fps) });
     venc.encode(fr, { keyFrame: i % 60 === 0 }); fr.close();
     while (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
     if (i % 5 === 0) { msg.textContent = t("rendering") + " " + Math.round(100 * i / n) + "%"; S.t = tm; updateHead(); await new Promise(r => setTimeout(r)); }
@@ -949,7 +957,7 @@ async function fastExport(f) {
   if (mixNotes.big) notes.push(mixNotes.big + " " + t("skipBig"));
   if (mixNotes.bad) notes.push(mixNotes.bad + " " + t("skipBad"));
   msg.textContent = t("done") + " (" + f.ext.toUpperCase() + ", " + (blob.size / 1e6).toFixed(1) + " MB, " + secs.toFixed(1) + "s for " + dur.toFixed(1) + "s video)" + (notes.length ? " - " + notes.join("; ") : "");
-  window.__lastExport = { used, ext: f.ext, size: blob.size, url: u, secs, dur, ac: f.ac, vc: f.vc, w: W, h: H };
+  window.__lastExport = { used, lead, ext: f.ext, size: blob.size, url: u, secs, dur, ac: f.ac, vc: f.vc, w: W, h: H };
 }
 
 // ---------- demux + WebCodecs decode (MP4/MOV sources) ----------
