@@ -18,7 +18,9 @@ function applyLang() {
   const md = document.querySelector("meta[name=description]"); if (md) md.content = t("appDesc");
   const ls = $("#langSel"); if (ls && ls.value !== lang) ls.value = lang;
   $("#btnPQ").title = t("pqTip");
+  if (window.__tbReady) buildToolBar();
   renderAssets(); renderProps();
+  if (toolOpen) { $("#tpTitle").textContent = t(TOOLS.find(x => x[0] === toolOpen)[2]); renderToolBody(); }
 }
 
 // ---------- state ----------
@@ -147,8 +149,8 @@ async function addFiles(files, ids) {
       seek(0); render(0);
     }
   }
-  if (fresh && added.length && !isLoad) document.body.classList.remove("showMedia");
-  else if (added.length && !isLoad) { document.body.classList.add("showMedia"); document.body.classList.remove("showProps"); } // existing project: open the tray so new files are seen
+  if (fresh && added.length && !isLoad) { document.body.classList.remove("showMedia"); if (isMob()) showTool(null); }
+  else if (added.length && !isLoad) { if (isMob()) showTool("media"); else { document.body.classList.add("showMedia"); document.body.classList.remove("showProps"); } } // existing project: open the tray so new files are seen
   const note = []; if (bad.length) note.push(t("badMedia") + bad.join(", ")); if (dups.length) note.push(t("dupMedia") + dups.join(", "));
   if (note.length) { const m = $("#exportMsg"); m.hidden = false; m.textContent = note.join(" | "); }
   renderAssets(); scheduleSave();
@@ -368,6 +370,7 @@ function renderAssets() {
     }
     d.onclick = () => { addToTimeline(a.id); document.body.classList.remove("showMedia"); }; box.appendChild(d);
   });
+  if (toolOpen === "media") renderPicker();
 }
 function delAsset(aid) {
   const used = S.clips.filter(c => c.asset === aid);
@@ -380,6 +383,9 @@ function delAsset(aid) {
 }
 
 // ---------- UI: timeline ----------
+let toolOpen = null;
+const mqMob = matchMedia("(max-width:820px)");
+const isMob = () => mqMob.matches;
 function renderTimeline() {
   tlLayout();
   const pps = S.pps, W = Math.max(total() + 10, 30) * pps;
@@ -507,7 +513,7 @@ window.addEventListener("pointerup", ev => {
   drag = null;
   if (dirty) commit();
   renderProps();
-  if (tap) { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); }
+  if (tap) { if (isMob()) showTool("props"); else { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); } }
 });
 let bgScrubUntil = 0;
 $("#tlScroll").addEventListener("pointerdown", ev => {
@@ -526,7 +532,8 @@ document.querySelectorAll(".track").forEach(tr => tr.addEventListener("click", e
 // ---------- UI: properties ----------
 function row(label, html) { return `<div class="row"><label>${label}</label>${html}</div>`; }
 function renderProps(light) {
-  const c = clipById(S.sel), box = $("#propBody");
+  if (isMob() && toolOpen !== "props") return;
+  const c = clipById(S.sel), box = isMob() ? $("#tpBody") : $("#propBody");
   if (!c) { box.className = "empty"; box.textContent = t("selectClip"); return; }
   if (light && box.dataset.for === c.id) { const s = $("#p_start"), d = $("#p_dur"); if (s) s.value = c.start.toFixed(2); if (d) d.value = c.dur.toFixed(2); return; }
   box.className = ""; box.dataset.for = c.id;
@@ -950,6 +957,165 @@ $("#btnSave").onclick = async () => {
 };
 $("#btnOpen").onclick = () => $("#projFile").click();
 $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
+// ---------- mobile tool bar + docked panels ----------
+const TOOLS = [
+  ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["audio", "\u266B", "tbAudio"], ["text", "T", "text"],
+  ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"], ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"],
+  ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["props", "\u2261", "props"],
+  ["undo", "\u21B6", "tbUndo", "act"], ["redo", "\u21B7", "tbRedo", "act"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
+];
+function buildToolBar() {
+  const bar = $("#toolBar"); if (!bar) return; bar.innerHTML = "";
+  for (const [id, ic, k, kind] of TOOLS) {
+    const b = document.createElement("button"); b.dataset.tool = id;
+    b.innerHTML = `<span class="ti">${ic}</span><span class="tl">${t(k)}</span>`;
+    b.onclick = () => toolTap(id, kind);
+    bar.appendChild(b);
+  }
+}
+function toolTap(id, kind) {
+  if (kind === "act") {
+    if (id === "undo") undoTo(H.i - 1);
+    else if (id === "redo") undoTo(H.i + 1);
+    else if (id === "export") exportAuto();
+    return;
+  }
+  showTool(toolOpen === id ? null : id);
+}
+function showTool(id) {
+  toolOpen = id;
+  document.querySelectorAll("#toolBar button").forEach(b => b.classList.toggle("on", b.dataset.tool === id));
+  const p = $("#toolPanel");
+  if (!id) { p.hidden = true; return; }
+  p.hidden = false;
+  $("#tpTitle").textContent = t(TOOLS.find(x => x[0] === id)[2]);
+  renderToolBody();
+}
+const on2 = (i, f, ev = "input") => { const e = $("#" + i); if (e) e.addEventListener(ev, () => { f(e.value); render(S.t); renderTimeline(); }); };
+function needClip() { const c = clipById(S.sel); return c && c.track !== "t" ? c : null; }
+function renderToolBody() {
+  const box = $("#tpBody"); if (!toolOpen) return;
+  if (toolOpen === "media") return renderPicker();
+  if (toolOpen === "props") { renderProps(); return; }
+  if (toolOpen === "text") {
+    box.innerHTML = `<div class="btnrow"><button id="q_text">${t("addText")}</button><button id="q_srt">${t("srt")}</button></div>`;
+    $("#q_text").onclick = () => { addText(); showTool("props"); };
+    $("#q_srt").onclick = () => $("#srtFile").click();
+    return;
+  }
+  if (toolOpen === "view") {
+    box.innerHTML = row(t("zoomIn"), `<input id="q_zoom" type="range" min="20" max="300" value="${S.pps}">`) +
+      `<div class="btnrow"><button id="q_full">\u26F6</button><button id="q_pq" class="${S.pvFast ? "pqon" : ""}" title="${t("pqTip")}">\u26A1</button></div>`;
+    $("#q_zoom").oninput = e => setZoom(+e.target.value);
+    $("#q_full").onclick = () => $("#btnFull").click();
+    $("#q_pq").onclick = () => { $("#btnPQ").click(); $("#q_pq").classList.toggle("pqon", S.pvFast); };
+    return;
+  }
+  const c = needClip();
+  if (!c) { box.innerHTML = `<div class="empty">${t("selectClip")}</div>`; return; }
+  const a = S.assets[c.asset] || { kind: "video" };
+  if (toolOpen === "split") {
+    box.innerHTML = `<div class="btnrow"><button id="q_split">${t("split")}</button><button id="q_del">${t("del")}</button></div>` +
+      row(t("start"), `<input id="q_start" type="text" value="${c.start.toFixed(2)}">`) + row(t("duration"), `<input id="q_dur" type="text" value="${c.dur.toFixed(2)}">`);
+    $("#q_split").onclick = () => { split(); renderToolBody(); };
+    $("#q_del").onclick = () => { del(); showTool(null); };
+    on2("q_start", v => c.start = Math.max(0, parseFloat(v) || 0), "change");
+    on2("q_dur", v => c.dur = Math.max(0.1, Math.min(parseFloat(v) || c.dur, maxDur(c))), "change");
+    return;
+  }
+  if (toolOpen === "audio") {
+    if (a.kind === "image") { box.innerHTML = `<div class="empty">${t("selectClip")}</div>`; return; }
+    box.innerHTML = row(t("volume") + " " + Math.round(c.vol * 100) + "%", `<input id="q_vol" type="range" min="0" max="3" step=".05" value="${c.vol}">`) +
+      `<label class="chk"><input type="checkbox" id="q_aNR" ${c.aNR ? "checked" : ""}> <span>${t("aNR")}</span></label>` +
+      `<button id="q_norm">${t("normBtn")}</button>`;
+    on2("q_vol", v => { c.vol = +v; if (els[c.id]) els[c.id].gain.gain.value = c.vol; const e = $("#q_vol"); e.previousElementSibling.textContent = t("volume") + " " + Math.round(c.vol * 100) + "%"; });
+    const anr = $("#q_aNR"); anr.addEventListener("change", () => { c.aNR = anr.checked; if (els[c.id]) wireA(c, els[c.id]); render(S.t); });
+    $("#q_norm").onclick = () => normClip(c);
+    return;
+  }
+  if (a.kind === "audio") { renderProps(); return; } // audio clips: visual tools fall back to full props
+  if (toolOpen === "overlay") {
+    box.innerHTML = row(t("trackSel"), `<select id="q_track"><option value="v" ${c.track === "v" ? "selected" : ""}>${t("main")}</option><option value="v2" ${c.track === "v2" ? "selected" : ""}>${t("overlay")}</option></select>`) +
+      row(t("scale"), `<input id="q_scale" type="range" min=".1" max="2" step=".05" value="${c.scale ?? 1}">`) +
+      row(t("posx"), `<input id="q_px" type="range" min="-60" max="60" step="1" value="${c.px || 0}">`) +
+      row(t("posy"), `<input id="q_py" type="range" min="-60" max="60" step="1" value="${c.py || 0}">`) +
+      row(t("opacity"), `<input id="q_op" type="range" min="0" max="1" step=".05" value="${c.opacity ?? 1}">`);
+    on2("q_track", v => { c.track = v; }, "change"); on2("q_scale", v => c.scale = +v); on2("q_px", v => c.px = +v); on2("q_py", v => c.py = +v); on2("q_op", v => c.opacity = +v);
+    return;
+  }
+  if (toolOpen === "trans") {
+    const nx = nextOnTrack(c);
+    if (!(nx && nx.start < c.start + c.dur + 0.25)) { box.innerHTML = `<div class="empty">${t("trans")}</div>`; return; }
+    const tr = c.tr || { t: "none", d: 1 };
+    box.innerHTML = row(t("trans"), `<select id="q_tr">${["none", "dissolve", "black", "slide", "wipe"].map(x => `<option value="${x}" ${tr.t === x ? "selected" : ""}>${t(x)}</option>`).join("")}</select>`) +
+      (tr.t !== "none" ? row(t("transDur"), `<input id="q_trd" type="range" min=".3" max="3" step=".1" value="${tr.d}">`) : "");
+    on2("q_tr", v => { applyTrans(c, v, (c.tr && c.tr.d) || 1); commit(); renderToolBody(); }, "change");
+    on2("q_trd", v => applyTrans(c, c.tr.t, +v, true));
+    return;
+  }
+  if (toolOpen === "fx") {
+    box.innerHTML = row(t("filter"), `<select id="q_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`) +
+      row(t("brightness"), `<input id="q_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
+    on2("q_filter", v => c.filter = v, "change"); on2("q_bright", v => c.bright = +v);
+    return;
+  }
+  if (toolOpen === "enh") {
+    box.innerHTML = `<label class="chk"><input type="checkbox" id="q_sharp" ${c.vSharp ? "checked" : ""}> <span>${t("vSharp")}</span></label>` +
+      `<label class="chk"><input type="checkbox" id="q_autoV" ${c.vAuto ? "checked" : ""}> <span>${t("vAuto")}</span></label>` +
+      `<label class="chk"><input type="checkbox" id="q_denoise" ${c.vDenoise ? "checked" : ""}> <span>${t("vDenoise")}</span></label>`;
+    for (const [i, k] of [["q_sharp", "vSharp"], ["q_autoV", "vAuto"], ["q_denoise", "vDenoise"]]) { const e = $("#" + i); e.addEventListener("change", () => { c[k] = e.checked; render(S.t); renderTimeline(); }); }
+    return;
+  }
+  if (toolOpen === "crop") {
+    box.innerHTML = row(t("cropL"), `<input id="q_cropL" type="range" min="0" max="40" step="1" value="${Math.round((c.cropL || 0) * 100)}">`) +
+      row(t("cropR"), `<input id="q_cropR" type="range" min="0" max="40" step="1" value="${Math.round((c.cropR || 0) * 100)}">`) +
+      row(t("cropT2"), `<input id="q_cropT2" type="range" min="0" max="40" step="1" value="${Math.round((c.cropT || 0) * 100)}">`) +
+      row(t("cropB"), `<input id="q_cropB" type="range" min="0" max="40" step="1" value="${Math.round((c.cropB || 0) * 100)}">`);
+    on2("q_cropL", v => c.cropL = +v / 100); on2("q_cropR", v => c.cropR = +v / 100); on2("q_cropT2", v => c.cropT = +v / 100); on2("q_cropB", v => c.cropB = +v / 100);
+    return;
+  }
+  if (toolOpen === "cover") {
+    box.innerHTML = `<div class="btnrow"><button id="q_coverPick">${t(c.cover ? "coverRe" : "coverPick")}</button>${c.cover ? `<button id="q_coverDel">${t("coverDel")}</button>` : ""}</div>` +
+      (c.cover ? row(t("coverMode"), `<select id="q_coverMode"><option value="blur" ${c.cover.mode !== "pix" ? "selected" : ""}>${t("blur")}</option><option value="pix" ${c.cover.mode === "pix" ? "selected" : ""}>${t("pix")}</option></select>`) : "");
+    $("#q_coverPick").onclick = () => startCoverPick(c);
+    const cd = $("#q_coverDel"); if (cd) cd.onclick = () => { delete c.cover; changed(); renderToolBody(); };
+    on2("q_coverMode", v => { if (c.cover) c.cover.mode = v; }, "change");
+    return;
+  }
+}
+// media picker grid (mobile)
+const pick = new Set();
+function renderPicker() {
+  const box = $("#tpBody"), list = Object.values(S.assets);
+  let h = `<div class="btnrow"><button id="q_imp">${t("import")}</button></div>`;
+  if (!list.length) h += `<div class="empty">${t("drop")}</div>`;
+  else {
+    h += `<div class="pgrid">` + list.map(a => `
+      <div class="pcell${pick.has(a.id) ? " on" : ""}" data-id="${a.id}">
+        ${a.thumb ? `<img src="${a.thumb}" draggable="false">` : `<div class="pph">${a.kind === "audio" ? "\u266B" : "\u25B6"}</div>`}
+        ${a.kind !== "image" ? `<span class="pdur">${fmt(a.dur)}</span>` : ""}
+        <span class="ptick">${pick.has(a.id) ? "\u2714" : ""}</span>
+        <button class="pdel" data-del="${a.id}" title="${t("delAsset")}">\u{1F5D1}</button>
+      </div>`).join("") + `</div>`;
+    h += `<button id="q_add" class="primary pbig" ${pick.size ? "" : "disabled"}>${t("addN").replace("{n}", pick.size)}</button>`;
+  }
+  box.innerHTML = h;
+  $("#q_imp").onclick = () => $("#file").click();
+  box.querySelectorAll(".pcell").forEach(cell => cell.addEventListener("click", ev => {
+    if (ev.target.closest(".pdel")) return;
+    const id = cell.dataset.id; if (pick.has(id)) pick.delete(id); else pick.add(id);
+    renderPicker();
+  }));
+  box.querySelectorAll(".pdel").forEach(b => b.addEventListener("click", ev => {
+    ev.stopPropagation(); const id = b.dataset.del; pick.delete(id); delAsset(id);
+  }));
+  const qa = $("#q_add"); if (qa) qa.onclick = () => { const ids = [...pick]; pick.clear(); ids.forEach(id => addToTimeline(id)); showTool(null); };
+}
+$("#tpClose").onclick = () => showTool(null);
+buildToolBar();
+window.__tbReady = true;
+if (toolOpen) { $("#tpTitle").textContent = t(TOOLS.find(x => x[0] === toolOpen)[2]); renderToolBody(); }
+
 var sbDrag = false;
 var sb = $("#seekBar");
 sb.addEventListener("pointerdown", () => sbDrag = true);
@@ -957,8 +1123,8 @@ window.addEventListener("pointerup", () => sbDrag = false);
 sb.addEventListener("input", () => { const T = total(); if (T > 0) seek(sb.value / 1000 * T); });
 $("#xProps").onclick = () => document.body.classList.remove("showProps");
 $("#xMedia").onclick = () => document.body.classList.remove("showMedia");
-$("#btnMedia").onclick = () => { document.body.classList.toggle("showMedia"); document.body.classList.remove("showProps"); };
-$("#btnProps").onclick = () => { document.body.classList.toggle("showProps"); document.body.classList.remove("showMedia"); };
+$("#btnMedia").onclick = () => { if (isMob()) { showTool(toolOpen === "media" ? null : "media"); return; } document.body.classList.toggle("showMedia"); document.body.classList.remove("showProps"); };
+$("#btnProps").onclick = () => { if (isMob()) { showTool(toolOpen === "props" ? null : "props"); return; } document.body.classList.toggle("showProps"); document.body.classList.remove("showMedia"); };
 
 // ---------- autosave (IndexedDB, this browser only) ----------
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("cutline", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
