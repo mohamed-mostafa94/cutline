@@ -10,13 +10,13 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: " },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: " },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: " }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: " }
 };
 let lang = localStorage.getItem("cutline.lang") || (/^ar/i.test(navigator.language || "") ? "ar" : "en");
 const t = k => L[lang][k] || k;
@@ -49,12 +49,14 @@ function audio() {
   return AC;
 }
 const els = {}; // clipId -> {el, gain}
+const badClip = {}; // clipId -> 1 when the media element failed (export/preview skips it)
 function elFor(c) {
   if (els[c.id]) return els[c.id];
   const a = S.assets[c.asset];
   if (!a || a.kind === "image") return null;
   const el = document.createElement(a.kind === "video" ? "video" : "audio");
   el.src = a.url; el.preload = "auto"; el.playsInline = true;
+  el.addEventListener("loadeddata", () => { if (!S.playing) render(S.t); });
   el.addEventListener("seeked", () => { if (!S.playing) render(S.t); });
   const ac = audio(), src = ac.createMediaElementSource(el), gain = ac.createGain();
   src.connect(gain); gain.connect(ac.destination); gain.connect(exportDest);
@@ -63,25 +65,41 @@ function elFor(c) {
 
 // ---------- import ----------
 async function addFiles(files, ids) {
+  const bad = [], dups = [], added = [];
+  const fresh = !S.clips.length && !Object.keys(S.assets).length;
   for (let fi = 0; fi < files.length; fi++) {
     const f = files[fi];
     const kind = f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : f.type.startsWith("image") ? "image" : null;
-    if (!kind) continue;
+    if (!kind) { bad.push(f.name); continue; }
+    if (!ids && Object.values(S.assets).some(x => x.name === f.name && x.file.size === f.size)) { dups.push(f.name); continue; }
     const a = { id: ids ? ids[fi] : id(), name: f.name, kind, file: f, url: URL.createObjectURL(f), dur: 5, thumb: null };
-    if (kind === "image") { a.img = new Image(); a.img.src = a.url; await a.img.decode().catch(() => {}); a.w = a.img.naturalWidth; a.h = a.img.naturalHeight; a.thumb = a.url; }
+    let ok = true;
+    if (kind === "image") { a.img = new Image(); a.img.src = a.url; await a.img.decode().catch(() => { ok = false; }); if (ok && !a.img.naturalWidth) ok = false; if (ok) { a.w = a.img.naturalWidth; a.h = a.img.naturalHeight; a.thumb = a.url; } }
     else {
       const m = document.createElement(kind === "video" ? "video" : "audio"); m.preload = "metadata"; m.src = a.url;
-      await new Promise(r => { m.onloadedmetadata = r; m.onerror = r; });
-      a.dur = isFinite(m.duration) ? m.duration : 5;
-      if (kind === "video") {
-        a.w = m.videoWidth; a.h = m.videoHeight;
-        try { m.currentTime = Math.min(0.2, a.dur / 2); await new Promise(r => m.onseeked = r);
-          const c = document.createElement("canvas"); c.width = 112; c.height = 72; c.getContext("2d").drawImage(m, 0, 0, 112, 72); a.thumb = c.toDataURL("image/jpeg", .6); } catch (e) {}
+      await new Promise(r => { m.onloadedmetadata = r; m.onerror = () => { ok = false; r(); }; });
+      if (ok) {
+        a.dur = isFinite(m.duration) ? m.duration : 5;
+        if (kind === "video") {
+          a.w = m.videoWidth; a.h = m.videoHeight;
+          try { m.currentTime = Math.min(0.2, a.dur / 2); await new Promise(r => m.onseeked = r);
+            const c = document.createElement("canvas"); c.width = 112; c.height = 72; c.getContext("2d").drawImage(m, 0, 0, 112, 72); a.thumb = c.toDataURL("image/jpeg", .6); } catch (e) {}
+        }
       }
     }
-    S.assets[a.id] = a;
+    if (!ok) { URL.revokeObjectURL(a.url); bad.push(f.name); continue; }
+    S.assets[a.id] = a; added.push(a.id);
     if (kind !== "image") peaks(a);
   }
+  if (fresh && added.length) {
+    const v0 = added.map(i => S.assets[i]).find(a => a.kind === "video");
+    if (v0) { const sz = v0.h > v0.w ? "720x1280" : Math.abs(v0.w - v0.h) < v0.w * 0.2 ? "1080x1080" : "1280x720"; const [w, h] = sz.split("x"); cv.width = +w; cv.height = +h; $("#aspect").value = sz; }
+    added.forEach(i => addToTimeline(i));
+    seek(0); render(0);
+    document.body.classList.remove("showMedia");
+  }
+  const note = []; if (bad.length) note.push(t("badMedia") + bad.join(", ")); if (dups.length) note.push(t("dupMedia") + dups.join(", "));
+  if (note.length) { const m = $("#exportMsg"); m.hidden = false; m.textContent = note.join(" | "); }
   renderAssets(); scheduleSave();
 }
 function addToTimeline(aid, overlay) {
@@ -190,7 +208,7 @@ function render(t, ov) {
     const fr = ov && ov[c.id];
     if (fr) { src = fr; rot = a.dmx.rot; w = fr.displayWidth; h = fr.displayHeight; }
     else if (a.kind === "image") { src = a.img; w = a.w; h = a.h; }
-    else { const e = elFor(c); if (e) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
+    else { const e = elFor(c); if (e && !e.el.error && !badClip[c.id]) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
     if (!src || !w) continue;
     const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
@@ -216,7 +234,7 @@ function syncMedia(t) {
     if (c.track === "t") continue;
     const a = S.assets[c.asset]; if (!a || a.kind === "image") continue;
     if (active(c, t)) {
-      const e = elFor(c), tt = targetTime(c, t);
+      const e = elFor(c), tt = targetTime(c, t); if (e.el.error) continue;
       e.gain.gain.value = c.vol * fadeF(c, t) * transGain(c, t); e.el.playbackRate = c.speed;
       if (e.el.paused) { e.el.currentTime = tt; e.el.play().catch(() => {}); }
       else if (Math.abs(e.el.currentTime - tt) > 0.3) e.el.currentTime = tt;
@@ -308,6 +326,7 @@ function snap(v, c) {
 }
 window.addEventListener("pointermove", ev => {
   if (!drag) return; const { c, mode, o } = drag, d = (ev.clientX - drag.x) / S.pps;
+  if (Math.abs(ev.clientX - drag.x) > 8) drag.moved = true;
   const isT = c.track === "t";
   if (mode === "m") c.start = Math.max(0, snap(snapEnd(o.start + d, c, o), c));
   else if (mode === "l") {
@@ -318,7 +337,7 @@ window.addEventListener("pointermove", ev => {
   renderTimeline(); renderProps(true); if (!S.playing) render(S.t);
 });
 function snapEnd(v, c, o) { const e = snap(v + o.dur, c); return e !== v + o.dur ? e - o.dur : v; }
-window.addEventListener("pointerup", () => { if (drag) { drag = null; commit(); renderProps(); } });
+window.addEventListener("pointerup", ev => { if (drag) { const tap = drag.mode === "m" && !drag.moved && ev.pointerType === "touch"; drag = null; commit(); renderProps(); if (tap) { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); } } });
 $("#ruler").addEventListener("pointerdown", ev => { const mv = e => seek((e.clientX - $("#ruler").getBoundingClientRect().left) / S.pps); mv(ev); const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); });
 document.querySelectorAll(".track").forEach(tr => tr.addEventListener("pointerdown", ev => { if (ev.target === tr) { S.sel = null; seek((ev.clientX - tr.getBoundingClientRect().left) / S.pps); renderTimeline(); renderProps(); } }));
 
@@ -425,8 +444,10 @@ window.__S = S; window.__proj = { loadProject, saveAuto, setZoom, buildProjectBl
 applyLang(); renderTimeline(); render(0);
 
 // ---------- waveform ----------
+const MAXDECODE = () => (window.__maxDecodeMB || 400) * 1e6;
 async function peaks(a) {
   try {
+    if (a.file && a.file.size > MAXDECODE()) return;
     const buf = await (await fetch(a.url)).arrayBuffer(); if (buf.byteLength > 300e6) return;
     const d = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf), ch = d.getChannelData(0), n = Math.min(4000, Math.ceil(d.duration * 40)), out = new Float32Array(n), step = ch.length / n;
     for (let i = 0; i < n; i++) { let m = 0; const e = Math.min(ch.length, (i + 1) * step | 0); for (let j = i * step | 0; j < e; j += 8) m = Math.max(m, Math.abs(ch[j])); out[i] = m; }
@@ -442,6 +463,7 @@ function drawWave(c, cvs) {
 
 // ---------- fast export (WebCodecs, faster than real time when the device allows) ----------
 let exporting = false;
+window.addEventListener("beforeunload", e => { if (exporting) { e.preventDefault(); e.returnValue = ""; } });
 async function pickFormat() {
   if (!window.VideoEncoder || !window.AudioEncoder || !window.OffscreenCanvas) return null;
   const W = cv.width, H = cv.height, vb = Math.round(W * H * 30 * 0.12);
@@ -463,11 +485,14 @@ async function exportAuto() {
   try { await fastExport(f); } catch (e) { console.error(e); $("#exportMsg").textContent = t("exportFail") + (e.message || e); }
   exporting = false;
 }
+const mixNotes = { big: 0, bad: 0 };
 async function mixAudio(dur) {
   const SR = 48000, oc = new OfflineAudioContext(2, Math.max(1, Math.ceil(dur * SR)), SR);
+  mixNotes.big = 0; mixNotes.bad = 0;
   for (const c of S.clips) {
     if (c.track === "t") continue; const a = S.assets[c.asset]; if (!a || a.kind === "image") continue;
-    if (!a.buf) { try { a.buf = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await (await fetch(a.url)).arrayBuffer()); } catch (e) { continue; } }
+    if (a.file && a.file.size > MAXDECODE()) { mixNotes.big++; continue; }
+    if (!a.buf) { try { a.buf = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await (await fetch(a.url)).arrayBuffer()); } catch (e) { mixNotes.bad++; continue; } }
     const src = oc.createBufferSource(), g = oc.createGain(), end = c.start + c.dur;
     src.buffer = a.buf; src.playbackRate.value = c.speed;
     const inc = transIn(c), out = transOut(c);
@@ -486,9 +511,10 @@ async function mixAudio(dur) {
 async function seekAll(tm, skip) {
   const jobs = [];
   for (const c of S.clips) {
-    if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video" || (skip && skip[c.id])) continue;
+    if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video" || (skip && skip[c.id]) || badClip[c.id]) continue;
     const el = elFor(c).el, tt = targetTime(c, tm);
-    for (let k = 0; el.readyState < 2 && k < 500; k++) { if (k === 0) el.load(); await new Promise(r => setTimeout(r, 10)); }
+    for (let k = 0; el.readyState < 2 && !el.error && k < 500; k++) { if (k === 0) el.load(); await new Promise(r => setTimeout(r, 10)); }
+    if (el.readyState < 2 || el.error) { badClip[c.id] = 1; continue; }
     if (Math.abs(el.currentTime - tt) > 0.0005) jobs.push(new Promise(r => { const d = () => r(); el.addEventListener("seeked", d, { once: true }); setTimeout(r, 3000); el.currentTime = tt; }));
   }
   await Promise.all(jobs);
@@ -533,7 +559,11 @@ async function fastExport(f) {
   const blob = new Blob([muxer.target.buffer], { type: f.ext === "mp4" ? "video/mp4" : "video/webm" });
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "cutline-export." + f.ext; a.click();
   const secs = (performance.now() - t0w) / 1000;
-  msg.textContent = t("done") + " (" + f.ext.toUpperCase() + ", " + (blob.size / 1e6).toFixed(1) + " MB, " + secs.toFixed(1) + "s for " + dur.toFixed(1) + "s video)";
+  const notes = [];
+  const nb = Object.keys(badClip).length; if (nb) notes.push(nb + " " + t("skipped"));
+  if (mixNotes.big) notes.push(mixNotes.big + " " + t("skipBig"));
+  if (mixNotes.bad) notes.push(mixNotes.bad + " " + t("skipBad"));
+  msg.textContent = t("done") + " (" + f.ext.toUpperCase() + ", " + (blob.size / 1e6).toFixed(1) + " MB, " + secs.toFixed(1) + "s for " + dur.toFixed(1) + "s video)" + (notes.length ? " - " + notes.join("; ") : "");
   window.__lastExport = { used, ext: f.ext, size: blob.size, url: u, secs, dur, ac: f.ac, vc: f.vc };
 }
 
@@ -548,8 +578,9 @@ async function demux(a) {
     const ab = await a.file.arrayBuffer(); ab.fileStart = 0;
     const f = MB.createFile(), samples = []; let tr = null;
     await new Promise((res, rej) => {
-      f.onError = rej; f.onSamples = (id, u, ss) => { for (const x of ss) samples.push(x); };
-      f.onReady = info => { tr = info.videoTracks[0]; if (!tr) return rej(new Error("no video track")); f.setExtractionOptions(tr.id, null, { nbSamples: 1e7 }); f.start(); res(); };
+      const to = setTimeout(() => rej(new Error("demux timeout")), 20000);
+      f.onError = e => { clearTimeout(to); rej(e); }; f.onSamples = (id, u, ss) => { for (const x of ss) samples.push(x); };
+      f.onReady = info => { tr = info.videoTracks[0]; if (!tr) { clearTimeout(to); return rej(new Error("no video track")); } f.setExtractionOptions(tr.id, null, { nbSamples: 1e7 }); f.start(); clearTimeout(to); res(); };
       f.appendBuffer(ab); f.flush();
     });
     if (!tr || samples.length < tr.nb_samples) return null;
