@@ -760,6 +760,8 @@ $("#btnImport").onclick = () => $("#file").click();
 $("#file").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
 $("#btnText").onclick = () => addText();
 $("#btnSrt").onclick = () => $("#srtFile").click();
+$("#btnCover").onclick = () => { document.body.classList.remove("showMore"); showTool("poster"); };
+$("#coverFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; readCoverFile(f); };
 $("#srtFile").onchange = async e => { const f = e.target.files[0]; if (f) parseSrt(await f.text()); e.target.value = ""; };
 $("#propBody").addEventListener("change", commit);
 $("#btnUndo").onclick = () => undoTo(H.i - 1); $("#btnRedo").onclick = () => undoTo(H.i + 1);
@@ -835,7 +837,8 @@ function openExpMenu(anchor) {
   m.innerHTML = `<div class="emTitle">${t("expQ")}</div>` + opts.map(([h, label]) => {
     const [w2, h2] = expDims(h);
     return `<button class="emOpt${h === expH ? " on" : ""}" data-h="${h}"><span>${label}</span><small>${w2}\u00D7${h2}</small></button>`;
-  }).join("") + `<button class="emOpt emChk${S.enhQ ? " on" : ""}" data-enh="1"><span>${t("enhQ")}</span><small>${S.enhQ ? "ON" : "OFF"}</small></button>` + (S.enhQ ? `<div class="emNote">${t("enhSlow")}</div>` : "");
+  }).join("") + `<button class="emOpt emChk${S.enhQ ? " on" : ""}" data-enh="1"><span>${t("enhQ")}</span><small>${S.enhQ ? "ON" : "OFF"}</small></button>` + (S.enhQ ? `<div class="emNote">${t("enhSlow")}</div>` : "") +
+    `<button class="emOpt emCover" data-cover="1"><span>${t("poster")}</span><small>${S.poster ? (S.poster.img ? "\u2713" : fmt(S.poster.t)) : "+"}</small></button>`;
   m.hidden = false;
   const r = anchor.getBoundingClientRect(), mh = m.offsetHeight || 200;
   m.style.left = Math.max(8, Math.min(window.innerWidth - (m.offsetWidth || 220) - 8, r.left + r.width / 2 - (m.offsetWidth || 220) / 2)) + "px";
@@ -843,6 +846,7 @@ function openExpMenu(anchor) {
   m.querySelectorAll(".emOpt").forEach(b => b.onclick = ev => {
     ev.stopPropagation();
     if (b.dataset.enh) { S.enhQ = !S.enhQ; localStorage.setItem("cutline.enhQ", S.enhQ ? "1" : "0"); openExpMenu(anchor); return; }
+    if (b.dataset.cover) { m.hidden = true; showTool("poster"); return; }
     expH = +b.dataset.h; m.hidden = true; exportAuto();
   });
 }
@@ -1116,14 +1120,17 @@ function renderToolBody() {
     return;
   }
   if (toolOpen === "poster") {
+    const own = !!(S.poster && S.poster.img);
     box.innerHTML = `<div class="pwrap"><div class="pvw"><canvas id="q_pcv"></canvas></div><div class="pinfo">` +
-      `<div class="btnrow"><button id="q_pSet" class="primary">${t("posterSet")}</button><button id="q_pDl">${t("posterDl")}</button>` +
+      `<div class="btnrow"><button id="q_pUp" class="primary">${t("posterUp")}</button><button id="q_pSet">${t("posterSet")}</button></div>` +
+      `<div class="btnrow"><button id="q_pDl">${t("posterDl")}</button>` +
       (S.poster ? `<button id="q_pClr">${t("posterClr")}</button>` : "") + `</div>` +
-      `<div class="pnote">${S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div></div></div>`;
+      `<div class="pnote">${own ? t("posterPhoto") : S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div></div></div>`;
     posterPreview();
-    $("#q_pSet").onclick = () => { S.poster = { t: Math.round(S.t * 1000) / 1000 }; scheduleSave(); renderToolBody(); };
+    $("#q_pUp").onclick = () => $("#coverFile").click();
+    $("#q_pSet").onclick = () => { S.poster = { t: Math.round(S.t * 1000) / 1000 }; coverImgSrc = null; scheduleSave(); renderToolBody(); };
     $("#q_pDl").onclick = () => savePoster();
-    const pcl = $("#q_pClr"); if (pcl) pcl.onclick = () => { S.poster = null; scheduleSave(); renderToolBody(); };
+    const pcl = $("#q_pClr"); if (pcl) pcl.onclick = () => { S.poster = null; coverImgSrc = null; scheduleSave(); renderToolBody(); };
     return;
   }
   const c = needClip();
@@ -1203,14 +1210,66 @@ function renderToolBody() {
   }
 }
 // cover image (poster): preview of the frame under the playhead, save as JPG, kept with the project
+let coverImgSrc = null;
 function posterPreview() {
   const pc = $("#q_pcv"); if (!pc || exporting) return;
   const ar = cv.height / Math.max(1, cv.width), W = 320;
   const H = Math.max(60, Math.round(W * ar));
   if (pc.width !== W || pc.height !== H) { pc.width = W; pc.height = H; }
-  try { pc.getContext("2d").drawImage(cv, 0, 0, W, H); } catch (e) {}
+  const x = pc.getContext("2d");
+  x.clearRect(0, 0, W, H);
+  if (S.poster && S.poster.img) {
+    const im = coverImg();
+    if (im && im.complete && im.naturalWidth) drawCoverFit(x, im, W, H);
+    else if (coverImgSrc !== S.poster.img) { coverImgSrc = S.poster.img; const l = new Image(); l.onload = () => posterPreview(); l.src = S.poster.img; }
+    return;
+  }
+  try { x.drawImage(cv, 0, 0, W, H); } catch (e) {}
+}
+function coverImg() { // cached <img> for the uploaded cover
+  if (!S.poster || !S.poster.img) return null;
+  if (coverImgSrc !== S.poster.img) { coverImgSrc = S.poster.img; coverImg.el = new Image(); coverImg.el.onload = () => { try { posterPreview(); } catch (e) {} }; coverImg.el.src = S.poster.img; }
+  return coverImg.el;
+}
+function drawCoverFit(x, im, W, H) { // fill the frame, centre crop - no stretching
+  const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  if (!iw || !ih) return;
+  const s = Math.max(W / iw, H / ih);
+  x.drawImage(im, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
+}
+function readCoverFile(f) { // user's own picture becomes the cover
+  if (!f) return;
+  const im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(im.width, im.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(2, Math.round(im.width * k)); c.height = Math.max(2, Math.round(im.height * k));
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    try { S.poster = { img: c.toDataURL("image/jpeg", 0.9), w: c.width, h: c.height }; }
+    catch (e) { say(t("badFile")); return; }
+    coverImgSrc = null; scheduleSave(); if (toolOpen === "poster") renderToolBody(); else showTool("poster");
+    say(t("saved"));
+  };
+  im.onerror = () => say(t("badFile"));
+  im.src = URL.createObjectURL(f);
 }
 async function savePoster() {
+  if (S.poster && S.poster.img) { // user's own image: render it at project size, centre-cropped
+    const im = coverImg();
+    const go = () => {
+      const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height;
+      drawCoverFit(c.getContext("2d"), im, c.width, c.height);
+      c.toBlob(b => {
+        if (!b) { say(t("badFile")); return; }
+        const u = URL.createObjectURL(b), a = document.createElement("a");
+        a.href = u; a.download = "cutline-cover.jpg"; a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 5000);
+        say(t("saved") + " (JPG, " + c.width + "\u00D7" + c.height + ")");
+      }, "image/jpeg", 0.92);
+    };
+    if (im && im.complete && im.naturalWidth) go(); else if (im) im.onload = go;
+    return;
+  }
   const tm = S.poster ? S.poster.t : S.t, keep = S.t;
   try { await seekAll(tm); render(tm); } catch (e) {}
   cv.toBlob(b => {
