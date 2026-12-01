@@ -1026,7 +1026,7 @@ const TOOLS = [
   ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["delete", "\u{1F5D1}", "del", "act"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
   ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"],
-  ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
+  ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
   const bar = $("#toolBar"); if (!bar) return; bar.innerHTML = "";
@@ -1069,6 +1069,17 @@ function renderToolBody() {
     box.innerHTML = `<div class="btnrow"><button id="q_text">${t("addText")}</button><button id="q_srt">${t("srt")}</button></div>`;
     $("#q_text").onclick = () => { addText(); showTool("props"); };
     $("#q_srt").onclick = () => $("#srtFile").click();
+    return;
+  }
+  if (toolOpen === "aspect") {
+    const cur = cv.width + "x" + cv.height;
+    const opts = [["1280x720", "16:9"], ["720x1280", "9:16"], ["1080x1080", "1:1"]];
+    box.innerHTML = `<div class="arow">` + opts.map(([v, label]) => `<button class="abtn${v === cur ? " on" : ""}" data-v="${v}"><b>${label}</b><small>${v.replace("x", "\u00D7")}</small></button>`).join("") + `</div>`;
+    box.querySelectorAll(".abtn").forEach(b => b.onclick = () => {
+      const [w, h] = b.dataset.v.split("x"); cv.width = +w; cv.height = +h;
+      const sel = $("#aspect"); if (sel) sel.value = b.dataset.v;
+      render(S.t); changed(); renderToolBody();
+    });
     return;
   }
   if (toolOpen === "view") {
