@@ -198,7 +198,11 @@ function split() {
   }
   if (!c) return;
   const d = t0 - c.start, n = { ...c, id: id(), start: t0, dur: c.dur - d };
-  if (c.track !== "t") n.in = c.in + d * c.speed;
+  if (c.kf) { // keep each half's motion: sample the path at the cut
+    const m = kfAt(c, t0), a1 = c.kf.filter(p => p.t < d - 1e-3).concat([{ t: d, s: m.s, x: m.x, y: m.y }]), b1 = [{ t: 0, s: m.s, x: m.x, y: m.y }].concat(c.kf.filter(p => p.t > d + 1e-3).map(p => ({ ...p, t: p.t - d })));
+    c.kf = a1; n.kf = b1;
+  }
+  if (c.track !== "t") { if (c.rev) { n.in = c.in; c.in = c.in + (c.dur - d) * c.speed; } else n.in = c.in + d * c.speed; }
   c.dur = d; delete c.tr; S.clips.push(n); S.sel = n.id; changed();
 }
 function del() {
@@ -215,7 +219,20 @@ function closeGaps() {
 function maxDur(c) { const a = S.assets[c.asset]; return (!a || a.kind === "image") ? Infinity : (a.dur - c.in) / c.speed; }
 
 // ---------- render ----------
-function targetTime(c, t) { return c.in + (t - c.start) * c.speed; }
+function targetTime(c, t) { return c.rev ? Math.max(0, c.in + Math.max(0, c.dur - (t - c.start)) * c.speed) : c.in + (t - c.start) * c.speed; }
+// keyframes: c.kf = [{t (seconds from clip start), s (zoom), x, y (percent of canvas)}], eased between points
+function kfAt(c, tl) {
+  const b = { s: c.scale || 1, x: c.px || 0, y: c.py || 0 }, k = c.kf;
+  if (!k || !k.length) return b;
+  const r = tl - c.start;
+  if (r <= k[0].t) return { s: k[0].s, x: k[0].x, y: k[0].y };
+  const L = k[k.length - 1]; if (r >= L.t) return { s: L.s, x: L.x, y: L.y };
+  for (let i = 1; i < k.length; i++) if (r <= k[i].t) {
+    const A = k[i - 1], B = k[i], u0 = (r - A.t) / Math.max(1e-6, B.t - A.t), u = u0 * u0 * (3 - 2 * u0);
+    return { s: A.s + (B.s - A.s) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u };
+  }
+  return b;
+}
 const fadeF = (c, t) => { let f = 1; if (c.fin > 0) f = Math.min(f, (t - c.start) / c.fin); if (c.fout > 0) f = Math.min(f, (c.start + c.dur - t) / c.fout); return Math.max(0, Math.min(1, f)); };
 const active = (c, t) => t >= c.start && t < c.start + c.dur;
 
@@ -319,11 +336,11 @@ function render(t, ov) {
     const cl = c.cropL || 0, ct = c.cropT || 0, crr = c.cropR || 0, cb = c.cropB || 0;
     const cw = w * (1 - cl - crr), chh = h * (1 - ct - cb);
     if (cw < 2 || chh < 2) continue;
-    const sw = rot % 180 ? chh : cw, sh = rot % 180 ? cw : chh, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
+    const km = kfAt(c, t), sw = rot % 180 ? chh : cw, sh = rot % 180 ? cw : chh, k = Math.min(cv.width / sw, cv.height / sh) * km.s;
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
     ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + (c.vAuto && !pq ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise && !pq ? " blur(0.5px)" : "")).trim() || "none";
     if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
-    ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
+    ctx.save(); ctx.translate(cv.width / 2 + km.x / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + km.y / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(src, w * cl, h * ct, cw, chh, -cw * k / 2, -chh * k / 2, cw * k, chh * k); ctx.restore();
     if (twp[c.id] != null) ctx.restore();
     if (c.cover) coverRect(c.cover);
@@ -345,6 +362,7 @@ function syncMedia(t) {
     const a = S.assets[c.asset]; if (!a || a.kind === "image") continue;
     if (active(c, t)) {
       const e = elFor(c), tt = targetTime(c, t); if (e.el.error) continue;
+      if (c.rev) { e.gain.gain.value = 0; if (!e.el.paused) e.el.pause(); if (Math.abs(e.el.currentTime - tt) > 0.03 && !e.el.seeking) e.el.currentTime = tt; continue; } // reverse: step frames by seeking (sound is reversed in the export only)
       e.gain.gain.value = c.vol * fadeF(c, t) * transGain(c, t); e.el.playbackRate = c.speed;
       if (e.el.paused) { e.el.currentTime = tt; e.el.play().catch(() => {}); }
       else if (Math.abs(e.el.currentTime - tt) > 0.3) e.el.currentTime = tt;
@@ -544,8 +562,8 @@ window.addEventListener("pointermove", ev => {
   else if (mode === "l") {
     let ns = Math.max(0, snap(o.start + d, c)); let dd = ns - o.start;
     if (!isT) dd = Math.max(dd, -o.in / o.speed);
-    dd = Math.min(dd, o.dur - 0.1); c.start = o.start + dd; c.dur = o.dur - dd; if (!isT) c.in = o.in + dd * o.speed;
-  } else { c.dur = Math.max(0.1, Math.min(snap(o.start + o.dur + d, c) - o.start, maxDur({ ...o }))); }
+    dd = Math.min(dd, o.dur - 0.1); c.start = o.start + dd; c.dur = o.dur - dd; if (!isT && !o.rev) c.in = o.in + dd * o.speed;
+  } else { c.dur = Math.max(0.1, Math.min(snap(o.start + o.dur + d, c) - o.start, maxDur({ ...o }))); if (o.rev) { c.in = o.in + (o.dur - c.dur) * o.speed; if (c.in < 0) { c.dur += c.in / o.speed; c.in = 0; } } }
   renderTimeline(); renderProps(true); if (!S.playing) render(S.t);
 });
 function snapEnd(v, c, o) { const e = snap(v + o.dur, c); return e !== v + o.dur ? e - o.dur : v; }
@@ -808,7 +826,7 @@ window.addEventListener("keydown", e => {
 });
 document.body.addEventListener("dragover", e => e.preventDefault());
 document.body.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
-window.__S = S; window.__proj = { loadProject, saveAuto, setZoom, buildProjectBlob, openProjectFile, applyTrans, transIn, transOut }; // for tests
+window.__S = S; window.__proj = { kfAt, targetTime, freezeFrame, loadProject, saveAuto, setZoom, buildProjectBlob, openProjectFile, applyTrans, transIn, transOut }; // for tests
 applyLang(); tlLayout(); renderTimeline(); render(0);
 
 // ---------- waveform ----------
@@ -892,7 +910,7 @@ async function mixAudio(dur) {
     if (a.file && a.file.size > MAXDECODE()) { mixNotes.big++; continue; }
     if (!a.buf) { try { a.buf = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await (await fetch(a.url)).arrayBuffer()); } catch (e) { mixNotes.bad++; continue; } }
     const src = oc.createBufferSource(), g = oc.createGain(), end = c.start + c.dur;
-    src.buffer = a.buf; src.playbackRate.value = c.speed;
+    if (!c.rev) src.buffer = a.buf; src.playbackRate.value = c.speed;
     const inc = transIn(c), out = transOut(c);
     let lt = -1;
     const setV = (v, tm) => { tm = Math.max(tm, lt + .001); g.gain.setValueAtTime(v, tm); lt = tm; };
@@ -909,7 +927,14 @@ async function mixAudio(dur) {
       const cp = oc.createDynamicsCompressor(); cp.threshold.value = -24; cp.knee.value = 12; cp.ratio.value = 2.5;
       src.connect(hp); hp.connect(lp); lp.connect(cp); node = cp;
     }
-    node.connect(g); g.connect(oc.destination); src.start(c.start, c.in, c.dur * c.speed);
+    let inOff = c.in;
+    if (c.rev) { // reversed copy of just this clip's slice
+      const sr = a.buf.sampleRate, s0 = Math.floor(c.in * sr), nn = Math.max(1, Math.min(a.buf.length - s0, Math.floor(c.dur * c.speed * sr)));
+      const rb = oc.createBuffer(a.buf.numberOfChannels, nn, sr);
+      for (let ch = 0; ch < rb.numberOfChannels; ch++) { const sd = a.buf.getChannelData(ch), dd = rb.getChannelData(ch); for (let i = 0; i < nn; i++) dd[i] = sd[s0 + nn - 1 - i] || 0; }
+      src.buffer = rb; inOff = 0;
+    }
+    node.connect(g); g.connect(oc.destination); src.start(c.start, inOff, c.dur * c.speed);
   }
   return oc.startRendering();
 }
@@ -956,7 +981,7 @@ async function fastExport(f) {
     const tm = i / fps, ov = {}, skip = {};
     for (const c of S.clips) {
       if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (!a || a.kind !== "video") continue;
-      if (srcs[c.id] === undefined) { const dm = await demux(a); srcs[c.id] = dm ? new FrameSrc(c, dm) : null; if (dm) used.dec++; else used.seek++; }
+      if (srcs[c.id] === undefined) { const dm = c.rev ? null : await demux(a); srcs[c.id] = dm ? new FrameSrc(c, dm) : null; if (dm) used.dec++; else used.seek++; }
       if (srcs[c.id]) { skip[c.id] = 1; ov[c.id] = await srcs[c.id].frameAt(targetTime(c, tm)); }
     }
     for (const k in srcs) if (srcs[k] && !skip[k] && !srcs[k].closed && tm >= clipById(k)?.start + clipById(k)?.dur) srcs[k].close();
@@ -1074,7 +1099,7 @@ $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.val
 const TOOLS = [
   ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["delete", "\u{1F5D1}", "del", "act"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
-  ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
+  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
   ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
@@ -1117,6 +1142,39 @@ function showTool(id) {
 }
 const on2 = (i, f, ev = "input") => { const e = $("#" + i); if (e) e.addEventListener(ev, () => { f(e.value); render(S.t); renderTimeline(); }); };
 function needClip() { const c = clipById(S.sel); return c && c.track !== "t" ? c : null; }
+let motionClip = null, motionSel = 0;
+// Freeze frame: split at the playhead and drop a still of that exact frame in, rippling the rest of the track
+async function freezeFrame(c, secs) {
+  if (freezeBusy) return; const a = S.assets[c.asset]; if (!a || a.kind !== "video") return;
+  const t0 = S.t;
+  if (t0 < c.start - 0.001 || t0 > c.start + c.dur + 0.001) { toast(t("kfOutside"), true); return; }
+  freezeBusy = true; toast(t("freezeWork"));
+  try {
+    stop();
+    const e = elFor(c), el = e.el, tt = targetTime(c, Math.min(t0, c.start + c.dur - 0.01));
+    for (let k = 0; el.readyState < 2 && !el.error && k < 500; k++) { if (k === 0) el.load(); await new Promise(r => setTimeout(r, 10)); }
+    if (Math.abs(el.currentTime - tt) > 0.0005) await new Promise(r => { el.addEventListener("seeked", () => r(), { once: true }); setTimeout(r, 3000); el.currentTime = tt; });
+    const w0 = el.videoWidth, h0 = el.videoHeight; if (!w0) throw new Error("noframe");
+    const k = Math.min(1, 1920 / Math.max(w0, h0)), cvs = document.createElement("canvas"); cvs.width = Math.round(w0 * k); cvs.height = Math.round(h0 * k);
+    cvs.getContext("2d").drawImage(el, 0, 0, cvs.width, cvs.height);
+    const blob = await new Promise(r => cvs.toBlob(r, "image/jpeg", 0.92)); if (!blob) throw new Error("blob");
+    const file = new File([blob], "freeze-" + fmt(t0).replace(/[^0-9a-z]/gi, "") + ".jpg", { type: "image/jpeg" });
+    const na = { id: id(), name: file.name, kind: "image", file, url: URL.createObjectURL(file), dur: 5, thumb: null };
+    na.img = new Image(); na.img.src = na.url; await na.img.decode(); na.w = na.img.naturalWidth; na.h = na.img.naturalHeight; na.thumb = na.url;
+    S.assets[na.id] = na;
+    let tc = t0;
+    if (t0 > c.start + 0.1 && t0 < c.start + c.dur - 0.1) { S.t = t0; S.sel = c.id; split(); }
+    else tc = t0 <= c.start + 0.1 ? c.start : c.start + c.dur;
+    const m = kfAt(c, t0);
+    S.clips.filter(x => x.track === c.track && x.start >= tc - 0.001).forEach(x => x.start += secs);
+    const fc = { ...c, id: id(), asset: na.id, start: tc, in: 0, dur: secs, speed: 1, vol: 0, scale: m.s, px: m.x, py: m.y, fin: 0, fout: 0 };
+    delete fc.kf; delete fc.rev; delete fc.tr; delete fc.aNR;
+    S.clips.push(fc); S.sel = fc.id; S.t = tc; changed(); renderAssets();
+    toast("\u2713 " + t("freezeAdded") + " (" + secs + "s)"); seek(tc); renderToolBody();
+  } catch (err) { console.warn("freeze failed", err); toast(t("freezeFail"), true); }
+  finally { freezeBusy = false; }
+}
+let freezeBusy = false;
 function renderToolBody() {
   const box = $("#tpBody"); if (!toolOpen) return;
   if (toolOpen === "media") return renderPicker();
@@ -1187,6 +1245,43 @@ function renderToolBody() {
     on2("q_vol", v => { c.vol = +v; if (els[c.id]) els[c.id].gain.gain.value = c.vol; const e = $("#q_vol"); e.previousElementSibling.textContent = t("volume") + " " + Math.round(c.vol * 100) + "%"; });
     const anr = $("#q_aNR"); anr.addEventListener("change", () => { c.aNR = anr.checked; if (els[c.id]) wireA(c, els[c.id]); render(S.t); });
     $("#q_norm").onclick = () => normClip(c);
+    return;
+  }
+  if (toolOpen === "motion" || toolOpen === "time") {
+    if (a.kind === "audio" || (toolOpen === "time" && a.kind !== "video")) { box.innerHTML = `<div class="empty">${t(toolOpen === "time" ? "needVideo" : "selectClip")}</div>`; return; }
+    if (toolOpen === "time") {
+      box.innerHTML = `<div class="btnrow"><button id="q_rev" class="chip${c.rev ? " on" : ""}">${t("revBtn")}: ${c.rev ? "ON" : "OFF"}</button></div><div class="chint">${t("revHint")}</div>` +
+        `<div class="ptitle">${t("freezeBtn")}</div><div class="btnrow frz">${[1, 2, 3, 5].map(n => `<button class="frb" data-n="${n}">${n}s</button>`).join("")}</div><div class="chint">${t("freezeHint")}</div>`;
+      $("#q_rev").onclick = () => { c.rev = !c.rev; changed(); toast("\u2713 " + t(c.rev ? "revOn" : "revOff")); renderToolBody(); };
+      box.querySelectorAll(".frb").forEach(b => b.onclick = () => freezeFrame(c, +b.dataset.n));
+      return;
+    }
+    const kf = c.kf || [];
+    if (motionClip !== c.id) { motionClip = c.id; motionSel = Math.max(0, kf.length - 1); }
+    if (motionSel >= kf.length) motionSel = Math.max(0, kf.length - 1);
+    const cur = kf[motionSel];
+    box.innerHTML = `<div class="btnrow mpre">${[["zin", "kfZoomIn"], ["zout", "kfZoomOut"], ["pr", "kfPanR"], ["pl", "kfPanL"]].map(([k, l]) => `<button class="mpb" data-k="${k}">${t(l)}</button>`).join("")}</div>` +
+      `<div class="btnrow"><button id="q_kfAdd" class="primary">+ ${t("kfAdd")}</button>${kf.length ? `<button id="q_kfClr">${t("kfClear")}</button>` : ""}</div>` +
+      (kf.length ? `<div class="kfchips">${kf.map((p, i) => `<button class="kfc${i === motionSel ? " on" : ""}" data-i="${i}">\u25C6 ${p.t.toFixed(1)}s</button>`).join("")}</div>` : `<div class="chint">${t("kfNone")}</div>`) +
+      (cur ? row(t("scale") + " " + Math.round(cur.s * 100) + "%", `<input id="q_ks" type="range" min=".2" max="3" step=".05" value="${cur.s}">`) + row(t("posx"), `<input id="q_kx" type="range" min="-60" max="60" step="1" value="${cur.x}">`) + row(t("posy"), `<input id="q_ky" type="range" min="-60" max="60" step="1" value="${cur.y}">`) + `<div class="btnrow"><button id="q_kfDel">${t("kfDel")}</button></div>` : "");
+    const bs = { s: c.scale || 1, x: c.px || 0, y: c.py || 0 }, D = Math.max(0.2, c.dur);
+    box.querySelectorAll(".mpb").forEach(b => b.onclick = () => {
+      const k = b.dataset.k, P = { zin: [[0, bs.s, bs.x, bs.y], [D, bs.s * 1.35, bs.x, bs.y]], zout: [[0, bs.s * 1.35, bs.x, bs.y], [D, bs.s, bs.x, bs.y]], pr: [[0, bs.s * 1.3, bs.x - 10, bs.y], [D, bs.s * 1.3, bs.x + 10, bs.y]], pl: [[0, bs.s * 1.3, bs.x + 10, bs.y], [D, bs.s * 1.3, bs.x - 10, bs.y]] }[k];
+      c.kf = P.map(([tt, ss, xx, yy]) => ({ t: tt, s: ss, x: xx, y: yy })); motionSel = 0; changed(); toast("\u2713 " + t("kfPreset") + b.textContent); seek(c.start + D / 2); renderToolBody();
+    });
+    $("#q_kfAdd").onclick = () => {
+      if (S.t < c.start - 0.01 || S.t > c.start + c.dur + 0.01) { toast(t("kfOutside"), true); return; }
+      const m = kfAt(c, S.t), tt = Math.round(Math.max(0, Math.min(c.dur, S.t - c.start)) * 100) / 100; c.kf = c.kf || [];
+      const ex = c.kf.findIndex(p => Math.abs(p.t - tt) < 0.05);
+      if (ex >= 0) { c.kf[ex] = { t: c.kf[ex].t, s: m.s, x: m.x, y: m.y }; motionSel = ex; }
+      else { c.kf.push({ t: tt, s: m.s, x: m.x, y: m.y }); c.kf.sort((p, q) => p.t - q.t); motionSel = c.kf.findIndex(p => p.t === tt); }
+      changed(); toast("\u2713 " + t("kfAdded") + " " + tt.toFixed(1) + "s"); renderToolBody();
+    };
+    const cl = $("#q_kfClr"); if (cl) cl.onclick = () => { delete c.kf; motionSel = 0; changed(); toast("\u2713 " + t("kfClear")); renderToolBody(); };
+    box.querySelectorAll(".kfc").forEach(b => b.onclick = () => { motionSel = +b.dataset.i; const p = c.kf[motionSel]; seek(c.start + p.t); renderToolBody(); });
+    const kd = $("#q_kfDel"); if (kd) kd.onclick = () => { c.kf.splice(motionSel, 1); if (!c.kf.length) delete c.kf; changed(); toast("\u2713 " + t("kfDel")); renderToolBody(); };
+    const kv = (i, f) => { const e = $("#" + i); if (e) { e.addEventListener("input", () => { f(+e.value); if (i === "q_ks") e.previousElementSibling.textContent = t("scale") + " " + Math.round(+e.value * 100) + "%"; seek(c.start + cur.t); render(S.t); }); e.addEventListener("change", () => changed()); } };
+    if (cur) { kv("q_ks", v => cur.s = v); kv("q_kx", v => cur.x = v); kv("q_ky", v => cur.y = v); }
     return;
   }
   if (a.kind === "audio") { renderProps(); return; } // audio clips: visual tools fall back to full props

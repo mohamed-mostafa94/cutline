@@ -245,3 +245,7 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .chip{padding:3px 10px;font-size:11px}.chint{margin:1px 0 3px;font-size:10.5px}.pinfo .pnote{font-size:11.5px}
 
 #coverToast.bad{background:#c62828}#p_norm.busy,#q_norm.busy{opacity:.7}
+
+.mpre,.frz{display:flex;gap:6px;flex-wrap:wrap}.mpre button,.frz button{flex:1 1 70px;min-height:38px}
+.kfchips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.kfc{font-size:12px;padding:5px 10px;border-radius:14px;background:#232733;border:1px solid #2f3544;color:#e8eaee}.kfc.on{background:#1d4ed8;border-color:#3b82f6}
+.mpre button,.frz button{min-height:34px;padding:4px 6px;font-size:13px}.btnrow #q_kfAdd{min-height:34px}
