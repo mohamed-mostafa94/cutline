@@ -61,7 +61,10 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
  .chk{min-height:44px}
  .transport button{min-width:44px}
  main{flex-direction:column;position:relative;flex:1;min-height:0}
- aside{display:none;position:absolute;left:0;right:0;bottom:0;width:auto!important;max-height:60%;z-index:20;border-top:1px solid #2a2e38;box-shadow:0 -6px 20px #000a}
+ aside{display:none;position:absolute;left:0;right:0;bottom:0;width:auto!important;max-height:78%;z-index:20;border-top:1px solid #2a2e38;box-shadow:0 -6px 20px #000a}
+ .asset img,.asset .ph{width:96px;height:60px}
+ .asset .nm{font-size:13px;white-space:normal}
+ .asset .ovb{min-height:44px!important;font-size:13px;padding:6px 14px}
  body.showMedia #media{display:block}
  body.showProps #props{display:block}
  .mob{display:inline-block}
@@ -84,6 +87,8 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 
 .clip.v2{background:#7a3fb0}
 .asset{flex-wrap:wrap}.ovb{margin-inline-start:auto;font-size:11px;padding:2px 8px;min-height:0!important}
+.ovb.main{background:#2f7df6;border-color:#2f7df6;font-weight:600}
+.ver{color:#667085;font-size:12px;padding:2px 12px;align-self:center}
 #restoreBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#222732;border:1px solid #3a4050;border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:50;box-shadow:0 6px 24px #000a}
 #zoom{width:90px}
 #tlScroll{touch-action:pan-x pan-y;direction:ltr}

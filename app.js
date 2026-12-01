@@ -76,40 +76,54 @@ function wireA(c, e) {
 }
 
 // ---------- import ----------
+const withTo = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r("__to"), ms))]);
+function makeThumb(a, m) { // async, never blocks import
+  (async () => {
+    try {
+      m.currentTime = Math.min(0.2, a.dur / 2);
+      await withTo(new Promise(r => { m.onseeked = r; }), 3000);
+      const c = document.createElement("canvas"); c.width = 112; c.height = 72;
+      c.getContext("2d").drawImage(m, 0, 0, 112, 72);
+      a.thumb = c.toDataURL("image/jpeg", .6); renderAssets();
+    } catch (e) {}
+  })();
+}
 async function addFiles(files, ids) {
   const bad = [], dups = [], added = [];
   const fresh = !S.clips.length && !Object.keys(S.assets).length;
+  const isLoad = !!ids;
   for (let fi = 0; fi < files.length; fi++) {
     const f = files[fi];
     const kind = f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : f.type.startsWith("image") ? "image" : null;
     if (!kind) { bad.push(f.name); continue; }
     if (!ids && Object.values(S.assets).some(x => x.name === f.name && x.file.size === f.size)) { dups.push(f.name); continue; }
     const a = { id: ids ? ids[fi] : id(), name: f.name, kind, file: f, url: URL.createObjectURL(f), dur: 5, thumb: null };
+    S.assets[a.id] = a; renderAssets(); // visible in the tray immediately
     let ok = true;
-    if (kind === "image") { a.img = new Image(); a.img.src = a.url; await a.img.decode().catch(() => { ok = false; }); if (ok && !a.img.naturalWidth) ok = false; if (ok) { a.w = a.img.naturalWidth; a.h = a.img.naturalHeight; a.thumb = a.url; } }
-    else {
+    if (kind === "image") {
+      a.img = new Image(); a.img.src = a.url;
+      const r = await withTo(a.img.decode().then(() => "ok").catch(() => "err"), 8000);
+      if (r !== "ok" || !a.img.naturalWidth) ok = false; else { a.w = a.img.naturalWidth; a.h = a.img.naturalHeight; a.thumb = a.url; }
+    } else {
       const m = document.createElement(kind === "video" ? "video" : "audio"); m.preload = "metadata"; m.src = a.url;
-      await new Promise(r => { m.onloadedmetadata = r; m.onerror = () => { ok = false; r(); }; });
-      if (ok) {
+      const r = await withTo(new Promise(res => { m.onloadedmetadata = () => res("ok"); m.onerror = () => res("err"); }), 8000);
+      if (r !== "ok") ok = false;
+      else {
         a.dur = isFinite(m.duration) ? m.duration : 5;
-        if (kind === "video") {
-          a.w = m.videoWidth; a.h = m.videoHeight;
-          try { m.currentTime = Math.min(0.2, a.dur / 2); await new Promise(r => m.onseeked = r);
-            const c = document.createElement("canvas"); c.width = 112; c.height = 72; c.getContext("2d").drawImage(m, 0, 0, 112, 72); a.thumb = c.toDataURL("image/jpeg", .6); } catch (e) {}
-        }
+        if (kind === "video") { a.w = m.videoWidth; a.h = m.videoHeight; makeThumb(a, m); }
       }
     }
-    if (!ok) { URL.revokeObjectURL(a.url); bad.push(f.name); continue; }
-    S.assets[a.id] = a; added.push(a.id);
+    if (!ok) { URL.revokeObjectURL(a.url); delete S.assets[a.id]; renderAssets(); bad.push(f.name); continue; }
+    added.push(a.id); renderAssets();
     if (kind !== "image") peaks(a);
+    if (fresh && !isLoad) { // first import: straight onto the timeline, no hunting
+      if (a.kind === "video" && a.w && !S.clips.some(c => isV(c))) { const sz = a.h > a.w ? "720x1280" : Math.abs(a.w - a.h) < a.w * 0.2 ? "1080x1080" : "1280x720"; const [w, h] = sz.split("x"); cv.width = +w; cv.height = +h; $("#aspect").value = sz; }
+      addToTimeline(a.id);
+      seek(0); render(0);
+    }
   }
-  if (fresh && added.length) {
-    const v0 = added.map(i => S.assets[i]).find(a => a.kind === "video");
-    if (v0) { const sz = v0.h > v0.w ? "720x1280" : Math.abs(v0.w - v0.h) < v0.w * 0.2 ? "1080x1080" : "1280x720"; const [w, h] = sz.split("x"); cv.width = +w; cv.height = +h; $("#aspect").value = sz; }
-    added.forEach(i => addToTimeline(i));
-    seek(0); render(0);
-    document.body.classList.remove("showMedia");
-  }
+  if (fresh && added.length && !isLoad) document.body.classList.remove("showMedia");
+  else if (added.length && !isLoad) { document.body.classList.add("showMedia"); document.body.classList.remove("showProps"); } // existing project: open the tray so new files are seen
   const note = []; if (bad.length) note.push(t("badMedia") + bad.join(", ")); if (dups.length) note.push(t("dupMedia") + dups.join(", "));
   if (note.length) { const m = $("#exportMsg"); m.hidden = false; m.textContent = note.join(" | "); }
   renderAssets(); scheduleSave();
@@ -317,7 +331,13 @@ function renderAssets() {
     const d = document.createElement("div"); d.className = "asset"; d.title = t("moveTip");
     d.innerHTML = (a.thumb ? `<img src="${a.thumb}">` : `<div class="ph">${a.kind === "audio" ? "&#9835;" : "&#9654;"}</div>`) + `<div><div class="nm"></div><small>${a.kind} ${a.kind === "image" ? "" : fmt(a.dur)}</small></div>`;
     d.querySelector(".nm").textContent = a.name;
-    if (a.kind !== "audio") { const ob = document.createElement("button"); ob.className = "ovb"; ob.textContent = "+" + t("overlay"); ob.onclick = ev => { ev.stopPropagation(); addToTimeline(a.id, true); document.body.classList.remove("showMedia"); }; d.appendChild(ob); } d.onclick = () => { addToTimeline(a.id); document.body.classList.remove("showMedia"); }; box.appendChild(d);
+    if (a.kind !== "audio") {
+      const ab = document.createElement("button"); ab.className = "ovb main"; ab.textContent = "+ " + t("add");
+      ab.onclick = ev => { ev.stopPropagation(); addToTimeline(a.id); document.body.classList.remove("showMedia"); }; d.appendChild(ab);
+      const ob = document.createElement("button"); ob.className = "ovb"; ob.textContent = "+" + t("overlay");
+      ob.onclick = ev => { ev.stopPropagation(); addToTimeline(a.id, true); document.body.classList.remove("showMedia"); }; d.appendChild(ob);
+    }
+    d.onclick = () => { addToTimeline(a.id); document.body.classList.remove("showMedia"); }; box.appendChild(d);
   });
 }
 
