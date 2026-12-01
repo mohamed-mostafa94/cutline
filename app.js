@@ -4,27 +4,19 @@ const $ = (s, r = document) => r.querySelector(s);
 const cv = $("#cv"), ctx = cv.getContext("2d");
 
 // ---------- i18n ----------
-const L = {
-  en: { import: "Import", addText: "+ Text", srt: "Subtitles (.srt)", export: "Export", media: "Media", drop: "Drop files here or press Import",
-    split: "Split", del: "Delete", props: "Properties", selectClip: "Select a clip on the timeline", tV: "Video", tV2: "Overlay", overlay: "Overlay", trackSel: "Track", main: "Main", scale: "Size", posx: "Position X", posy: "Position Y", opacity: "Opacity", restore: "Restore the previous project?", discard: "Discard", restored: "Project restored", zoomIn: "Zoom in",  tT: "Text", tA: "Audio",
-    start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
-    text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
-    none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: ", enhV: "Enhance", vSharp: "Sharpen (clearer details)", vAuto: "Auto color & contrast", vDenoise: "Reduce noise (slight softening)", aNR: "Reduce noise (voice cleanup)", normBtn: "Normalize loudness", normDone: "Volume set to ", normBig: "File too large to analyze", normFail: "Couldn't analyze this audio", coverT: "Cover a logo", coverPick: "Select area on preview", coverRe: "Reselect area", coverMode: "Cover style", coverDel: "Remove cover", coverTip: "Drag on the preview to select the area to cover", pix: "Pixelate", cropT: "Crop edges", cropL: "Crop left %", cropR: "Crop right %", cropT2: "Crop top %", cropB: "Crop bottom %", pqTip: "Fast preview: lighter playback, full quality at export" },
-  ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
-    split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
-    start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
-    text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
-    none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: ", enhV: "تحسين", vSharp: "زيادة الحدة (تفاصيل أوضح)", vAuto: "تحسين الألوان والتباين تلقائيًا", vDenoise: "تقليل التشويش (تنعيم بسيط)", aNR: "تقليل الضوضاء (تنضيف الصوت)", normBtn: "توحيد مستوى الصوت", normDone: "الصوت اتظبط على ", normBig: "الملف كبير جدًا للتحليل", normFail: "مش قادر أحلل الصوت ده", coverT: "غطّي اللوجو", coverPick: "حدد المكان على المعاينة", coverRe: "إعادة تحديد المكان", coverMode: "طريقة التغطية", coverDel: "إلغاء التغطية", coverTip: "اسحب على المعاينة لتحديد المكان اللي عايز تغطيه", pix: "بكسلة", cropT: "قص الحواف", cropL: "قص من الشمال %", cropR: "قص من اليمين %", cropT2: "قص من فوق %", cropB: "قص من تحت %", pqTip: "معاينة سريعة: تشغيل أخف وجودة كاملة عند التصدير" }
-};
-let lang = localStorage.getItem("cutline.lang") || (/^ar/i.test(navigator.language || "") ? "ar" : "en");
-const t = k => L[lang][k] || k;
+const L = window.L10N;
+const LANGS = { ar: "العربية", en: "English", fr: "Français", hi: "हिन्दी", es: "Español", pt: "Português", tr: "Türkçe", de: "Deutsch", id: "Indonesia", ru: "Русский", ur: "اردو" };
+const RTL = ["ar", "ur"];
+let lang = localStorage.getItem("cutline.lang");
+if (!lang || !L10N[lang]) { const nav = (navigator.language || "en").slice(0, 2).toLowerCase(); lang = L10N[nav] ? nav : "en"; }
+const t = k => (L[lang] && L[lang][k]) || L.en[k] || k;
 function applyLang() {
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.documentElement.dir = RTL.includes(lang) ? "rtl" : "ltr";
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i]").forEach(e => e.textContent = t(e.dataset.i));
-  $("#btnLang").textContent = lang === "ar" ? "EN" : "AR";
+  document.title = t("appTitle");
+  const md = document.querySelector("meta[name=description]"); if (md) md.content = t("appDesc");
+  const ls = $("#langSel"); if (ls && ls.value !== lang) ls.value = lang;
   $("#btnPQ").title = t("pqTip");
   renderAssets(); renderProps();
 }
@@ -591,7 +583,13 @@ const updPQ = () => $("#btnPQ").classList.toggle("on", S.pvFast);
 $("#btnPQ").onclick = () => { S.pvFast = !S.pvFast; localStorage.setItem("cutline.pvFast", S.pvFast ? "1" : "0"); updPQ(); render(S.t); };
 updPQ();
 $("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = () => exportAuto();
-$("#btnLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; localStorage.setItem("cutline.lang", lang); applyLang(); };
+const langSel = $("#langSel");
+for (const [code, name] of Object.entries(LANGS)) { const o = document.createElement("option"); o.value = code; o.textContent = name; langSel.appendChild(o); }
+langSel.value = lang;
+langSel.onchange = () => { lang = langSel.value; localStorage.setItem("cutline.lang", lang); applyLang(); document.body.classList.remove("showMore"); };
+$("#btnMore").onclick = e => { e.stopPropagation(); document.body.classList.toggle("showMore"); document.body.classList.remove("showTrMore"); };
+$("#btnTrMore").onclick = e => { e.stopPropagation(); document.body.classList.toggle("showTrMore"); document.body.classList.remove("showMore"); };
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#hdrMore,#btnMore")) document.body.classList.remove("showMore"); if (!e.target.closest("#trMore,#btnTrMore")) document.body.classList.remove("showTrMore"); });
 $("#aspect").onchange = e => { const [w, h] = e.target.value.split("x"); cv.width = +w; cv.height = +h; render(S.t); };
 window.addEventListener("keydown", e => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -826,6 +824,8 @@ $("#btnSave").onclick = async () => {
 };
 $("#btnOpen").onclick = () => $("#projFile").click();
 $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
+$("#xProps").onclick = () => document.body.classList.remove("showProps");
+$("#xMedia").onclick = () => document.body.classList.remove("showMedia");
 $("#btnMedia").onclick = () => { document.body.classList.toggle("showMedia"); document.body.classList.remove("showProps"); };
 $("#btnProps").onclick = () => { document.body.classList.toggle("showProps"); document.body.classList.remove("showMedia"); };
 

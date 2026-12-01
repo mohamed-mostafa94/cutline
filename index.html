@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cutline - video editor in your browser</title>
+<meta name="description" content="Cutline is a free video editor that runs entirely in your browser: trim, split, merge, add text and subtitles, adjust audio, apply filters and export - no uploads, no server.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,17 +12,20 @@
   <div class="brand">&#9986; Cutline</div>
   <button id="btnImport" data-i="import">Import</button>
   <button id="btnExport" class="primary" data-i="export">Export</button>
-  <button id="btnSave" data-i="save">Save</button><button id="btnOpen" data-i="open">Open</button><input id="projFile" type="file" accept=".cutline" hidden>
-  <input id="file" type="file" accept="video/*,audio/*,image/*" multiple hidden>
-  <button id="btnText" data-i="addText">+ Text</button>
-  <button id="btnSrt" data-i="srt">Subtitles (.srt)</button>
-  <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
-  <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
   <span class="sp"></span>
-  <button id="btnLang">AR</button>
+  <button id="btnMore" class="mob" title="More">&#8942;</button>
+  <div id="hdrMore">
+    <button id="btnSave" data-i="save">Save</button><button id="btnOpen" data-i="open">Open</button><input id="projFile" type="file" accept=".cutline" hidden>
+    <input id="file" type="file" accept="video/*,audio/*,image/*" multiple hidden>
+    <button id="btnText" data-i="addText">+ Text</button>
+    <button id="btnSrt" data-i="srt">Subtitles (.srt)</button>
+    <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
+    <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
+    <select id="langSel" title="Language"></select>
+  </div>
 </header>
 <main>
-  <aside id="media"><h3 data-i="media">Media</h3><div id="assets" class="empty" data-i="drop">Drop files here or press Import</div></aside>
+  <aside id="media"><button id="xMedia" class="x mob">&#10005;</button><h3 data-i="media">Media</h3><div id="assets" class="empty" data-i="drop">Drop files here or press Import</div></aside>
   <section id="stage">
     <canvas id="cv" width="1280" height="720"></canvas>
     <div id="coverSel" hidden><div id="coverBox"></div></div>
@@ -29,16 +33,19 @@
       <button id="btnMedia" class="mob" data-i="mediaBtn">Media</button><button id="btnPlay">&#9654;</button>
       <span id="time">0:00.0 / 0:00.0</span>
       <button id="btnSplit" data-i="split">Split</button>
-      <button id="btnUndo" title="Ctrl+Z">&#8630;</button><button id="btnRedo" title="Ctrl+Shift+Z">&#8631;</button>
-      <button id="btnFull" title="Full screen">&#x26F6;</button>
-      <button id="btnPQ">&#9889;</button>
       <button id="btnDel" data-i="del">Delete</button>
       <button id="btnProps" class="mob" data-i="propsBtn">Properties</button>
-      <button id="btnZout">&minus;</button><input id="zoom" type="range" min="20" max="300" value="60"><button id="btnZin">+</button>
+      <button id="btnTrMore" class="mob" title="More">&#8942;</button>
+      <div id="trMore">
+        <button id="btnUndo" title="Ctrl+Z">&#8630;</button><button id="btnRedo" title="Ctrl+Shift+Z">&#8631;</button>
+        <button id="btnFull" title="Full screen">&#x26F6;</button>
+        <button id="btnPQ">&#9889;</button>
+        <button id="btnZout">&minus;</button><input id="zoom" type="range" min="20" max="300" value="60"><button id="btnZin">+</button>
+      </div>
     </div>
     <div id="exportMsg" hidden></div>
   </section>
-  <aside id="props"><h3 data-i="props">Properties</h3><div id="propBody" class="empty" data-i="selectClip">Select a clip on the timeline</div></aside>
+  <aside id="props"><button id="xProps" class="x mob">&#10005;</button><h3 data-i="props">Properties</h3><div id="propBody" class="empty" data-i="selectClip">Select a clip on the timeline</div></aside>
 </main>
 <section id="timeline">
   <div id="tlScroll">
@@ -52,6 +59,7 @@
     </div>
   </div>
 </section>
+<script src="langs.js"></script>
 <script src="fix-webm-duration.js"></script>
 <script src="mp4-muxer.js"></script>
 <script src="webm-muxer.js"></script>

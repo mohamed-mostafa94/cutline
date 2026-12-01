@@ -1,7 +1,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#14161a;color:#e8eaee;font:14px system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
 body{display:flex;flex-direction:column}
-header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#1c1f26;border-bottom:1px solid #2a2e38}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#1c1f26;border-bottom:1px solid #2a2e38;position:relative}
+#hdrMore,#trMore{display:contents}
 .brand{font-weight:700;font-size:16px;margin-inline-end:12px;color:#7cc4ff}
 .sp{flex:1}
 button,select{background:#2a2f3a;color:#e8eaee;border:1px solid #3a4050;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
@@ -50,6 +51,7 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 #btnPQ.on{background:#2f7df6;border-color:#2f7df6}
 
 .mob{display:none}
+.x{display:none;position:absolute;top:8px;inset-inline-end:10px;z-index:21;padding:4px 12px}
 .clip,#ruler{touch-action:none}
 @media (max-width:820px){
  header{flex-wrap:wrap;padding:6px 8px;row-gap:6px}
@@ -63,6 +65,7 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
  body.showMedia #media{display:block}
  body.showProps #props{display:block}
  .mob{display:inline-block}
+ .x.mob{display:block;min-height:36px!important}
  #stage{padding:6px;justify-content:flex-start}
  .transport{flex-wrap:wrap;justify-content:center;gap:6px}
  #cv{max-height:38vh}
@@ -71,6 +74,12 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
  .clip .h{width:20px}
  .tjb{width:26px;height:26px;font-size:12px;top:12px}
  #time{min-width:100px}
+ #hdrMore{display:none;position:absolute;top:100%;left:0;right:0;background:#1c1f26;padding:10px;flex-direction:column;gap:8px;z-index:40;border-bottom:1px solid #2a2e38;box-shadow:0 8px 24px #000a}
+ body.showMore #hdrMore{display:flex}
+ #hdrMore>button,#hdrMore>select{width:100%}
+ .transport{position:relative}
+ #trMore{display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1c1f26;border:1px solid #3a4050;border-radius:10px;padding:8px;gap:8px;z-index:40;flex-wrap:wrap;justify-content:center;max-width:96vw}
+ body.showTrMore #trMore{display:flex}
 }
 
 .clip.v2{background:#7a3fb0}
