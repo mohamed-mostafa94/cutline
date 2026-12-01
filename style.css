@@ -19,6 +19,8 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .asset .nm{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .asset small{color:#8a94a6}
 #stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;min-width:0;position:relative}
+#stage:fullscreen{background:#0e1014}
+#stage:fullscreen #cv{max-height:none;flex:1;min-height:0}
 #coverSel{position:absolute;cursor:crosshair;touch-action:none;z-index:5;background:#4f8cff11}
 #coverBox{position:absolute;border:2px dashed #4f8cff;background:#4f8cff33;display:none}
 #cv{max-width:100%;max-height:calc(100% - 50px);background:#000;border-radius:6px;box-shadow:0 4px 24px #0008;min-height:0}
@@ -51,7 +53,9 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
  header{flex-wrap:wrap;padding:6px 8px;row-gap:6px}
  header>*{flex:none}
  header .brand{font-size:14px}
- button,select{min-height:38px}
+ button,select{min-height:44px}
+ .chk{min-height:44px}
+ .transport button{min-width:44px}
  main{flex-direction:column;position:relative;flex:none}
  aside{display:none;position:absolute;left:0;right:0;bottom:0;width:auto!important;max-height:60%;z-index:20;border-top:1px solid #2a2e38;box-shadow:0 -6px 20px #000a}
  body.showMedia #media{display:block}
@@ -62,7 +66,8 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
  #cv{max-height:38vh}
  #timeline{flex:1;height:auto;min-height:230px}
  .track{height:50px}
- .clip .h{width:16px}
+ .clip .h{width:20px}
+ .tjb{width:26px;height:26px;font-size:12px;top:12px}
  #time{min-width:100px}
 }
 

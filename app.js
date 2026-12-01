@@ -580,6 +580,7 @@ $("#btnSrt").onclick = () => $("#srtFile").click();
 $("#srtFile").onchange = async e => { const f = e.target.files[0]; if (f) parseSrt(await f.text()); e.target.value = ""; };
 $("#propBody").addEventListener("change", commit);
 $("#btnUndo").onclick = () => undoTo(H.i - 1); $("#btnRedo").onclick = () => undoTo(H.i + 1);
+$("#btnFull").onclick = () => { const el = $("#stage"); if (document.fullscreenElement) document.exitFullscreen(); else { const rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) rq.call(el); } };
 $("#btnPlay").onclick = () => S.playing ? stop() : play();
 $("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = () => exportAuto();
 $("#btnLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; localStorage.setItem("cutline.lang", lang); applyLang(); };
