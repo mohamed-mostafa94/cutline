@@ -269,7 +269,7 @@ function render(t, ov) {
     else if (tw.type === "wipe") twp[c.id] = p;
   }
   for (const c of vs) {
-    const a = S.assets[c.asset]; let src = null, w, h, rot = 0;
+    const a = S.assets[c.asset]; if (!a) continue; let src = null, w, h, rot = 0;
     const fr = ov && ov[c.id];
     if (fr) { src = fr; rot = a.dmx.rot; w = fr.displayWidth; h = fr.displayHeight; }
     else if (a.kind === "image") { src = a.img; w = a.w; h = a.h; }
@@ -329,8 +329,12 @@ function renderAssets() {
   if (!list.length) { box.textContent = t("drop"); return; }
   list.forEach(a => {
     const d = document.createElement("div"); d.className = "asset"; d.title = t("moveTip");
-    d.innerHTML = (a.thumb ? `<img src="${a.thumb}">` : `<div class="ph">${a.kind === "audio" ? "&#9835;" : "&#9654;"}</div>`) + `<div><div class="nm"></div><small>${a.kind} ${a.kind === "image" ? "" : fmt(a.dur)}</small></div>`;
+    d.innerHTML = (a.thumb ? `<img src="${a.thumb}" draggable="false">` : `<div class="ph">${a.kind === "audio" ? "&#9835;" : "&#9654;"}</div>`) + `<div><div class="nm"></div><small>${a.kind} ${a.kind === "image" ? "" : fmt(a.dur)}</small></div>`;
     d.querySelector(".nm").textContent = a.name;
+    const del = document.createElement("button"); del.className = "ovb delA"; del.textContent = "\u{1F5D1}"; del.title = t("delAsset");
+    del.onclick = ev => { ev.stopPropagation(); delAsset(a.id); };
+    d.appendChild(del);
+    d.addEventListener("contextmenu", ev => { ev.preventDefault(); delAsset(a.id); });
     if (a.kind !== "audio") {
       const ab = document.createElement("button"); ab.className = "ovb main"; ab.textContent = "+ " + t("add");
       ab.onclick = ev => { ev.stopPropagation(); addToTimeline(a.id); document.body.classList.remove("showMedia"); }; d.appendChild(ab);
@@ -339,6 +343,15 @@ function renderAssets() {
     }
     d.onclick = () => { addToTimeline(a.id); document.body.classList.remove("showMedia"); }; box.appendChild(d);
   });
+}
+function delAsset(aid) {
+  const used = S.clips.filter(c => c.asset === aid);
+  if (used.length && !confirm(t("delAssetC"))) return;
+  if (used.length) { S.clips = S.clips.filter(c => c.asset !== aid); if (!clipById(S.sel)) S.sel = null; }
+  const a = S.assets[aid];
+  if (a) { try { URL.revokeObjectURL(a.url); } catch (e) {} a.buf = null; a.peaks = null; delete S.assets[aid]; }
+  for (const k in els) if (!S.clips.some(c => c.id === k)) { try { els[k].el.pause(); } catch (e) {} delete els[k]; }
+  changed(); renderAssets(); render(S.t);
 }
 
 // ---------- UI: timeline ----------
@@ -353,7 +366,7 @@ function renderTimeline() {
     S.clips.filter(c => c.track === tr.dataset.track).forEach(c => {
       const e = document.createElement("div"); e.className = "clip " + c.track + (c.id === S.sel ? " sel" : "");
       e.style.left = c.start * pps + "px"; e.style.width = Math.max(8, c.dur * pps) + "px";
-      const a = S.assets[c.asset]; e.textContent = c.track === "t" ? c.text.replace(/\n/g, " ") : a.name;
+      const a = S.assets[c.asset]; e.textContent = c.track === "t" ? c.text.replace(/\n/g, " ") : (a ? a.name : "?");
       e.insertAdjacentHTML("beforeend", '<i class="h l"></i><i class="h r"></i>');
       if (a && a.peaks) { const w = document.createElement("canvas"); w.className = "wf"; e.appendChild(w); drawWave(c, w); }
       e.dataset.id = c.id; tr.appendChild(e);
@@ -384,6 +397,7 @@ function renderTimeline() {
 function updateHead() {
   $("#playhead").style.left = (60 + S.t * S.pps) + "px";
   $("#time").textContent = fmt(S.t) + " / " + fmt(total());
+  if (!sbDrag && sb) { const T = total(); sb.value = T > 0 ? Math.round(S.t / T * 1000) : 0; }
   const sc = $("#tlScroll"), x = 60 + S.t * S.pps;
   if (S.playing && (x > sc.scrollLeft + sc.clientWidth - 20 || x < sc.scrollLeft)) sc.scrollLeft = x - 80;
 }
@@ -698,7 +712,7 @@ async function mixAudio(dur) {
 async function seekAll(tm, skip) {
   const jobs = [];
   for (const c of S.clips) {
-    if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video" || (skip && skip[c.id]) || badClip[c.id]) continue;
+    if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (!a || a.kind !== "video" || (skip && skip[c.id]) || badClip[c.id]) continue;
     const el = elFor(c).el, tt = targetTime(c, tm);
     for (let k = 0; el.readyState < 2 && !el.error && k < 500; k++) { if (k === 0) el.load(); await new Promise(r => setTimeout(r, 10)); }
     if (el.readyState < 2 || el.error) { badClip[c.id] = 1; continue; }
@@ -730,7 +744,7 @@ async function fastExport(f) {
     if (err) throw err;
     const tm = i / fps, ov = {}, skip = {};
     for (const c of S.clips) {
-      if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (a.kind !== "video") continue;
+      if (!isV(c) || !active(c, tm)) continue; const a = S.assets[c.asset]; if (!a || a.kind !== "video") continue;
       if (srcs[c.id] === undefined) { const dm = await demux(a); srcs[c.id] = dm ? new FrameSrc(c, dm) : null; if (dm) used.dec++; else used.seek++; }
       if (srcs[c.id]) { skip[c.id] = 1; ov[c.id] = await srcs[c.id].frameAt(targetTime(c, tm)); }
     }
@@ -844,6 +858,11 @@ $("#btnSave").onclick = async () => {
 };
 $("#btnOpen").onclick = () => $("#projFile").click();
 $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
+var sbDrag = false;
+var sb = $("#seekBar");
+sb.addEventListener("pointerdown", () => sbDrag = true);
+window.addEventListener("pointerup", () => sbDrag = false);
+sb.addEventListener("input", () => { const T = total(); if (T > 0) seek(sb.value / 1000 * T); });
 $("#xProps").onclick = () => document.body.classList.remove("showProps");
 $("#xMedia").onclick = () => document.body.classList.remove("showMedia");
 $("#btnMedia").onclick = () => { document.body.classList.toggle("showMedia"); document.body.classList.remove("showProps"); };

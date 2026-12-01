@@ -28,6 +28,11 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .transport{display:flex;gap:10px;align-items:center;margin-top:10px}
 #time{font-variant-numeric:tabular-nums;min-width:120px;text-align:center;direction:ltr;white-space:nowrap}
 #exportMsg{margin-top:6px;color:#7cc4ff}
+#seekBar{-webkit-appearance:none;appearance:none;width:100%;max-width:680px;height:6px;border-radius:3px;background:#3a4050;margin-top:10px;padding:0;border:none;min-height:0}
+#seekBar::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:#7cc4ff;box-shadow:0 1px 4px #0008;cursor:pointer}
+#seekBar::-moz-range-thumb{width:26px;height:26px;border:none;border-radius:50%;background:#7cc4ff;cursor:pointer}
+.asset img{-webkit-user-drag:none}
+.ovb.delA{color:#ff8080}
 #timeline{height:230px;background:#101216;border-top:1px solid #2a2e38}
 #tlScroll{height:100%;overflow:auto;position:relative}
 #tlInner{position:relative;min-width:100%;direction:ltr}
