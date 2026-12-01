@@ -451,6 +451,7 @@ function renderProps(light) {
     }
   }
   h += row(t("fadeIn"), `<input id="p_fin" type="range" min="0" max="3" step=".1" value="${c.fin || 0}">`) + row(t("fadeOut"), `<input id="p_fout" type="range" min="0" max="3" step=".1" value="${c.fout || 0}">`);
+  h += `<div class="btnrow"><button id="p_split">${t("split")}</button><button id="p_del2">${t("del")}</button></div>`;
   h += `<button id="p_gaps">${t("gaps")}</button>`;
   box.innerHTML = h;
   if ($("#p_text")) $("#p_text").value = c.text;
@@ -474,6 +475,7 @@ function renderProps(light) {
   const pd2 = $("#p_coverDel"); if (pd2) pd2.onclick = () => { delete c.cover; changed(); renderProps(); };
   const nb = $("#p_norm"); if (nb) nb.onclick = () => normClip(c);
   $("#p_gaps").onclick = closeGaps;
+  $("#p_split").onclick = split; $("#p_del2").onclick = del;
 }
 // Drag a rectangle on the preview to pick the area to cover. Tiny drags cancel.
 let coverPick = null;

@@ -84,3 +84,5 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .chk { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; cursor: pointer; }
 .chk input { width: 18px; height: 18px; accent-color: #4f8cff; flex: none; }
 .ptitle { font-size: 12px; font-weight: 700; opacity: .65; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+.btnrow { display: flex; gap: 8px; margin: 8px 0; }
+.btnrow button { flex: 1; }
