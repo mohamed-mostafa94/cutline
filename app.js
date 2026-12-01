@@ -10,13 +10,13 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: ", enhV: "Enhance", vSharp: "Sharpen (clearer details)", vAuto: "Auto color & contrast", vDenoise: "Reduce noise (slight softening)", aNR: "Reduce noise (voice cleanup)", normBtn: "Normalize loudness", normDone: "Volume set to ", normBig: "File too large to analyze", normFail: "Couldn't analyze this audio", coverT: "Cover a logo", coverPick: "Select area on preview", coverRe: "Reselect area", coverMode: "Cover style", coverDel: "Remove cover", coverTip: "Drag on the preview to select the area to cover", pix: "Pixelate", cropT: "Crop edges", cropL: "Crop left %", cropR: "Crop right %", cropT2: "Crop top %", cropB: "Crop bottom %" },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: ", enhV: "Enhance", vSharp: "Sharpen (clearer details)", vAuto: "Auto color & contrast", vDenoise: "Reduce noise (slight softening)", aNR: "Reduce noise (voice cleanup)", normBtn: "Normalize loudness", normDone: "Volume set to ", normBig: "File too large to analyze", normFail: "Couldn't analyze this audio", coverT: "Cover a logo", coverPick: "Select area on preview", coverRe: "Reselect area", coverMode: "Cover style", coverDel: "Remove cover", coverTip: "Drag on the preview to select the area to cover", pix: "Pixelate", cropT: "Crop edges", cropL: "Crop left %", cropR: "Crop right %", cropT2: "Crop top %", cropB: "Crop bottom %", pqTip: "Fast preview: lighter playback, full quality at export" },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: ", enhV: "تحسين", vSharp: "زيادة الحدة (تفاصيل أوضح)", vAuto: "تحسين الألوان والتباين تلقائيًا", vDenoise: "تقليل التشويش (تنعيم بسيط)", aNR: "تقليل الضوضاء (تنضيف الصوت)", normBtn: "توحيد مستوى الصوت", normDone: "الصوت اتظبط على ", normBig: "الملف كبير جدًا للتحليل", normFail: "مش قادر أحلل الصوت ده", coverT: "غطّي اللوجو", coverPick: "حدد المكان على المعاينة", coverRe: "إعادة تحديد المكان", coverMode: "طريقة التغطية", coverDel: "إلغاء التغطية", coverTip: "اسحب على المعاينة لتحديد المكان اللي عايز تغطيه", pix: "بكسلة", cropT: "قص الحواف", cropL: "قص من الشمال %", cropR: "قص من اليمين %", cropT2: "قص من فوق %", cropB: "قص من تحت %" }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: ", enhV: "تحسين", vSharp: "زيادة الحدة (تفاصيل أوضح)", vAuto: "تحسين الألوان والتباين تلقائيًا", vDenoise: "تقليل التشويش (تنعيم بسيط)", aNR: "تقليل الضوضاء (تنضيف الصوت)", normBtn: "توحيد مستوى الصوت", normDone: "الصوت اتظبط على ", normBig: "الملف كبير جدًا للتحليل", normFail: "مش قادر أحلل الصوت ده", coverT: "غطّي اللوجو", coverPick: "حدد المكان على المعاينة", coverRe: "إعادة تحديد المكان", coverMode: "طريقة التغطية", coverDel: "إلغاء التغطية", coverTip: "اسحب على المعاينة لتحديد المكان اللي عايز تغطيه", pix: "بكسلة", cropT: "قص الحواف", cropL: "قص من الشمال %", cropR: "قص من اليمين %", cropT2: "قص من فوق %", cropB: "قص من تحت %", pqTip: "معاينة سريعة: تشغيل أخف وجودة كاملة عند التصدير" }
 };
 let lang = localStorage.getItem("cutline.lang") || (/^ar/i.test(navigator.language || "") ? "ar" : "en");
 const t = k => L[lang][k] || k;
@@ -25,11 +25,13 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i]").forEach(e => e.textContent = t(e.dataset.i));
   $("#btnLang").textContent = lang === "ar" ? "EN" : "AR";
+  $("#btnPQ").title = t("pqTip");
   renderAssets(); renderProps();
 }
 
 // ---------- state ----------
-const S = { assets: {}, clips: [], sel: null, t: 0, playing: false, pps: 60 };
+const S = { assets: {}, clips: [], sel: null, t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1" };
+let exporting = false;
 let uid = 1; const id = () => "i" + uid++;
 const FILTERS = {
   none: "", gray: "grayscale(1)", sepia: "sepia(.85)", vivid: "saturate(1.7) contrast(1.1)",
@@ -248,6 +250,7 @@ function coverRect(r) {
   }
 }
 function render(t, ov) {
+  const pq = S.pvFast && !ov && !exporting; // fast preview: skip heavy per-pixel work while editing, never during export
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const vs = S.clips.filter(c => isV(c) && active(c, t)).sort((a, b) => (a.track === b.track ? a.start - b.start : a.track === "v" ? -1 : 1));
   const tm = {}, tsh = {}, twp = {}; // transition alpha, x-shift (fraction of width), wipe reveal (0..1)
@@ -266,13 +269,13 @@ function render(t, ov) {
     else if (a.kind === "image") { src = a.img; w = a.w; h = a.h; }
     else { const e = elFor(c); if (e && !e.el.error && !badClip[c.id]) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
     if (!src || !w) continue;
-    if (c.vSharp) { src = sharpCanvas(c, src, w, h); w = src.width; h = src.height; }
+    if (c.vSharp && !pq) { src = sharpCanvas(c, src, w, h); w = src.width; h = src.height; }
     const cl = c.cropL || 0, ct = c.cropT || 0, crr = c.cropR || 0, cb = c.cropB || 0;
     const cw = w * (1 - cl - crr), chh = h * (1 - ct - cb);
     if (cw < 2 || chh < 2) continue;
     const sw = rot % 180 ? chh : cw, sh = rot % 180 ? cw : chh, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
-    ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + (c.vAuto ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise ? " blur(0.5px)" : "")).trim() || "none";
+    ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + (c.vAuto && !pq ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise && !pq ? " blur(0.5px)" : "")).trim() || "none";
     if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
     ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(src, w * cl, h * ct, cw, chh, -cw * k / 2, -chh * k / 2, cw * k, chh * k); ctx.restore();
@@ -555,7 +558,7 @@ function changed() { commit(); renderTimeline(); renderProps(); render(S.t); }
 // ---------- export ----------
 async function doExport() {
   if (!S.clips.length) return;
-  stop(); audio();
+  stop(); audio(); exporting = true;
   const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   const mime = types.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); if (!mime) { alert(t("noSupport")); return; }
   const stream = cv.captureStream(30); exportDest.stream.getAudioTracks().forEach(tk => stream.addTrack(tk));
@@ -566,7 +569,7 @@ async function doExport() {
   S.t = 0; rec.start(250);
   onEnd = () => { onEnd = null; setTimeout(() => rec.stop(), 400); };
   const prog = setInterval(() => msg.textContent = t("exporting") + " " + Math.round(100 * S.t / total()) + "%", 500);
-  play(); await fin; clearInterval(prog);
+  play(); await fin; clearInterval(prog); exporting = false;
   const ext = mime.startsWith("video/mp4") ? "mp4" : "webm"; let blob = new Blob(chunks, { type: mime.split(";")[0] });
   if (ext === "webm" && window.ysFixWebmDuration) blob = await new Promise(r => ysFixWebmDuration(blob, total() * 1000, r, { logger: false }));
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "cutline-export." + ext; a.click();
@@ -584,6 +587,9 @@ $("#propBody").addEventListener("change", commit);
 $("#btnUndo").onclick = () => undoTo(H.i - 1); $("#btnRedo").onclick = () => undoTo(H.i + 1);
 $("#btnFull").onclick = () => { const el = $("#stage"); if (document.fullscreenElement) document.exitFullscreen(); else { const rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) rq.call(el); } };
 $("#btnPlay").onclick = () => S.playing ? stop() : play();
+const updPQ = () => $("#btnPQ").classList.toggle("on", S.pvFast);
+$("#btnPQ").onclick = () => { S.pvFast = !S.pvFast; localStorage.setItem("cutline.pvFast", S.pvFast ? "1" : "0"); updPQ(); render(S.t); };
+updPQ();
 $("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = () => exportAuto();
 $("#btnLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; localStorage.setItem("cutline.lang", lang); applyLang(); };
 $("#aspect").onchange = e => { const [w, h] = e.target.value.split("x"); cv.width = +w; cv.height = +h; render(S.t); };
@@ -619,7 +625,6 @@ function drawWave(c, cvs) {
 }
 
 // ---------- fast export (WebCodecs, faster than real time when the device allows) ----------
-let exporting = false;
 window.addEventListener("beforeunload", e => { if (exporting) { e.preventDefault(); e.returnValue = ""; } });
 async function pickFormat() {
   if (!window.VideoEncoder || !window.AudioEncoder || !window.OffscreenCanvas) return null;
