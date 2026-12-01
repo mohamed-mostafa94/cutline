@@ -761,7 +761,7 @@ $("#file").onchange = e => { addFiles([...e.target.files]); e.target.value = "";
 $("#btnText").onclick = () => addText();
 $("#btnSrt").onclick = () => $("#srtFile").click();
 $("#btnCover").onclick = () => { document.body.classList.remove("showMore"); showTool("poster"); };
-$("#coverFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; readCoverFile(f); };
+$("#coverFile").onchange = $("#coverFile").oninput = e => { const f = e.target.files && e.target.files[0]; if (!f || coverPending) return; readCoverFile(f).finally(() => { try { e.target.value = ""; } catch (x) {} }); };
 $("#srtFile").onchange = async e => { const f = e.target.files[0]; if (f) parseSrt(await f.text()); e.target.value = ""; };
 $("#propBody").addEventListener("change", commit);
 $("#btnUndo").onclick = () => undoTo(H.i - 1); $("#btnRedo").onclick = () => undoTo(H.i + 1);
@@ -1133,11 +1133,14 @@ function renderToolBody() {
       `<div class="btnrow"><button id="q_pUp" class="primary">${t("posterUp")}</button><button id="q_pSet">${t("posterSet")}</button></div>` +
       `<div class="btnrow"><button id="q_pDl">${t("posterDl")}</button>` +
       (S.poster ? `<button id="q_pClr">${t("posterClr")}</button>` : "") + `</div>` +
-      `<div class="pnote">${own ? t("posterPhoto") : S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div></div></div>`;
+      `<div class="pnote${own ? " own" : ""}">${own ? "\u2713 " + t("coverApplied") + " \u00B7 " + t("posterPhoto") : S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div>` +
+      (S.poster ? `<div class="chint">${t("coverHint")}</div><button id="q_pCF" class="chip${S.coverFirst ? " on" : ""}">${t("coverFirst")}: ${S.coverFirst ? "ON" : "OFF"}</button>` : "") + `</div></div>`;
     posterPreview();
     $("#q_pUp").onclick = () => $("#coverFile").click();
     $("#q_pSet").onclick = () => { S.poster = { t: Math.round(S.t * 1000) / 1000 }; coverImgSrc = null; scheduleSave(); renderToolBody(); };
     $("#q_pDl").onclick = () => savePoster();
+    const pcf = $("#q_pCF"); if (pcf) pcf.onclick = () => { S.coverFirst = !S.coverFirst; localStorage.setItem("cutline.coverFirst", S.coverFirst ? "1" : "0"); renderToolBody(); };
+    if (coverFlash) { coverFlash = false; const pv = $("#q_pcv"); if (pv) { pv.classList.add("flash"); setTimeout(() => pv.classList.remove("flash"), 2200); } }
     const pcl = $("#q_pClr"); if (pcl) pcl.onclick = () => { S.poster = null; coverImgSrc = null; scheduleSave(); renderToolBody(); };
     return;
   }
@@ -1245,22 +1248,41 @@ function drawCoverFit(x, im, W, H) { // fill the frame, centre crop - no stretch
   const s = Math.max(W / iw, H / ih);
   x.drawImage(im, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
 }
-function readCoverFile(f) { // user's own picture becomes the cover
-  if (!f) return;
-  const im = new Image();
-  im.onload = () => {
-    const k = Math.min(1, 1400 / Math.max(im.width, im.height));
-    const c = document.createElement("canvas");
-    c.width = Math.max(2, Math.round(im.width * k)); c.height = Math.max(2, Math.round(im.height * k));
-    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-    try { S.poster = { img: c.toDataURL("image/jpeg", 0.9), w: c.width, h: c.height }; }
-    catch (e) { say(t("badFile")); return; }
-    coverImgSrc = null; scheduleSave(); if (toolOpen === "poster") renderToolBody(); else showTool("poster");
-    say(t("saved"));
-  };
-  im.onerror = () => say(t("badFile"));
-  im.src = URL.createObjectURL(f);
+let coverBusy = false, coverPending = false, coverFlash = false;
+function coverToast(msg) { let el = $("#coverToast"); if (!el) { el = document.createElement("div"); el.id = "coverToast"; document.body.appendChild(el); } el.textContent = msg; el.classList.add("show"); clearTimeout(coverToast.t); coverToast.t = setTimeout(() => el.classList.remove("show"), 3200); }
+async function readCoverFile(f) { // user's own picture becomes the cover, applied the moment it is picked
+  if (!f || coverBusy) return;
+  coverBusy = true; coverPending = true;
+  if (toolOpen !== "poster") showTool("poster");
+  const note = () => document.querySelector("#toolBody .pnote, #toolPanel .pnote");
+  const n0 = note(); if (n0) { n0.textContent = t("coverLoading"); n0.classList.remove("own"); n0.classList.add("busy"); }
+  try {
+    const blob = new Blob([await f.arrayBuffer()], { type: f.type || "image/jpeg" }); // copy now: some Android pickers drop the file once the input is cleared
+    let bmp = null, w = 0, h = 0;
+    try { bmp = await createImageBitmap(blob, { imageOrientation: "from-image" }); w = bmp.width; h = bmp.height; } catch (e) { bmp = null; }
+    if (!bmp) { // fall back to <img> decode
+      const u = URL.createObjectURL(blob);
+      bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("decode")); im.src = u; });
+      w = bmp.naturalWidth || bmp.width; h = bmp.naturalHeight || bmp.height;
+      setTimeout(() => URL.revokeObjectURL(u), 5000);
+    }
+    const k = Math.min(1, 1400 / Math.max(w, h)), c = document.createElement("canvas");
+    c.width = Math.max(2, Math.round(w * k)); c.height = Math.max(2, Math.round(h * k));
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    S.poster = { img: c.toDataURL("image/jpeg", 0.9), w: c.width, h: c.height };
+    coverImgSrc = null; scheduleSave(); coverFlash = true; if (toolOpen === "poster") renderToolBody(); else showTool("poster");
+    coverToast("\u2713 " + t("coverApplied") + ". " + t("coverHint"));
+  } catch (e) {
+    console.warn("cover upload failed", e);
+    const n = note(); if (n) { n.classList.remove("busy"); n.textContent = t("badFile") + " (" + (f.type || (f.name || "").split(".").pop() || "?") + ")"; }
+    say(t("badFile"));
+  } finally { coverBusy = false; coverPending = false; }
 }
+// some Android pickers return without a usable change event: look at the input again when the page regains focus
+function coverCheck() { const i = $("#coverFile"); if (coverPending || !i || !i.files || !i.files.length) return; const f = i.files[0]; i.value = ""; readCoverFile(f); }
+window.addEventListener("focus", () => setTimeout(coverCheck, 600));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(coverCheck, 600); });
 async function savePoster() {
   if (S.poster && S.poster.img) { // user's own image: render it at project size, centre-cropped
     const im = coverImg();

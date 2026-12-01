@@ -237,3 +237,9 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 
 /* cover panel: compact row layout on phones so both button rows fit */
 @media (max-width:700px){.pwrap{flex-direction:row;gap:10px;align-items:center}.pvw{margin:0;flex:0 0 auto}.pvw canvas{max-height:96px;max-width:90px}.pinfo{flex:1;min-width:0}.pinfo .btnrow button{padding-left:6px;padding-right:6px}.pinfo .pnote{text-align:start}}
+
+.pnote.own{color:#6ee7a0;font-weight:600}.pnote.busy{color:#8ab4ff}
+.chint{font-size:11px;color:#8a94a6;margin:2px 0 4px}.chip{font-size:12px;padding:5px 10px;border-radius:14px;background:#232733;border:1px solid #2f3544;color:#e8eaee}.chip.on{background:#1d4ed8;border-color:#3b82f6}
+#coverToast{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;background:#0f9d58;color:#fff;font-weight:600;padding:10px 16px;border-radius:12px;z-index:99;max-width:90vw;text-align:center;font-size:14px;box-shadow:0 6px 20px #0007;transition:.25s}#coverToast.show{opacity:1;transform:translate(-50%,0)}
+.pvw canvas.flash{outline:3px solid #34d399;animation:cvf .7s 3}@keyframes cvf{50%{outline-color:transparent}}
+.chip{padding:3px 10px;font-size:11px}.chint{margin:1px 0 3px;font-size:10.5px}.pinfo .pnote{font-size:11.5px}
