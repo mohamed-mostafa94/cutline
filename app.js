@@ -10,13 +10,13 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", transDur: "Transition (s)", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: " },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: " },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", transDur: "مدة الانتقال (ث)", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: " }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: " }
 };
 let lang = localStorage.getItem("cutline.lang") || (/^ar/i.test(navigator.language || "") ? "ar" : "en");
 const t = k => L[lang][k] || k;
@@ -159,9 +159,9 @@ function transOut(c) { // window where c is the outgoing clip of a transition
 function transGain(c, t) { // audio multiplier during transitions
   let m = 1;
   const i = transIn(c);
-  if (i && t >= i.w0 && t < i.w1) { const p = (t - i.w0) / (i.w1 - i.w0); m *= i.type === "dissolve" ? p : Math.max(0, 2 * p - 1); }
+  if (i && t >= i.w0 && t < i.w1) { const p = (t - i.w0) / (i.w1 - i.w0); m *= i.type === "black" ? Math.max(0, 2 * p - 1) : p; }
   const o = transOut(c);
-  if (o && t >= o.w0 && t < o.w1) { const p = (t - o.w0) / (o.w1 - o.w0); m *= o.type === "dissolve" ? 1 - p : 1 - Math.min(1, 2 * p); }
+  if (o && t >= o.w0 && t < o.w1) { const p = (t - o.w0) / (o.w1 - o.w0); m *= o.type === "black" ? 1 - Math.min(1, 2 * p) : 1 - p; }
   return m;
 }
 function applyTrans(c, type, d, quiet) {
@@ -176,12 +176,14 @@ function applyTrans(c, type, d, quiet) {
 function render(t, ov) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const vs = S.clips.filter(c => isV(c) && active(c, t)).sort((a, b) => (a.track === b.track ? a.start - b.start : a.track === "v" ? -1 : 1));
-  const tm = {}; // transition alpha multipliers
+  const tm = {}, tsh = {}, twp = {}; // transition alpha, x-shift (fraction of width), wipe reveal (0..1)
   for (const c of vs) {
     const tw = transIn(c); if (!tw || t < tw.w0 || t >= tw.w1) continue;
     const p = (t - tw.w0) / (tw.w1 - tw.w0);
     if (tw.type === "dissolve") tm[c.id] = (tm[c.id] ?? 1) * p;
-    else { tm[c.id] = (tm[c.id] ?? 1) * Math.max(0, 2 * p - 1); tm[tw.A.id] = (tm[tw.A.id] ?? 1) * (1 - Math.min(1, 2 * p)); }
+    else if (tw.type === "black") { tm[c.id] = (tm[c.id] ?? 1) * Math.max(0, 2 * p - 1); tm[tw.A.id] = (tm[tw.A.id] ?? 1) * (1 - Math.min(1, 2 * p)); }
+    else if (tw.type === "slide") { tsh[c.id] = 1 - p; tsh[tw.A.id] = -p; }
+    else if (tw.type === "wipe") twp[c.id] = p;
   }
   for (const c of vs) {
     const a = S.assets[c.asset]; let src = null, w, h, rot = 0;
@@ -193,8 +195,10 @@ function render(t, ov) {
     const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
     ctx.filter = ((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")).trim() || "none";
-    ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
+    if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
+    ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(src, -w * k / 2, -h * k / 2, w * k, h * k); ctx.restore();
+    if (twp[c.id] != null) ctx.restore();
     ctx.filter = "none"; ctx.globalAlpha = 1;
   }
   for (const c of S.clips.filter(c => c.track === "t" && active(c, t))) {
@@ -273,7 +277,8 @@ function renderTimeline() {
         b.addEventListener("click", ev => {
           ev.stopPropagation();
           const cur = A.tr && A.tr.t !== "none" ? A.tr.t : "none";
-          applyTrans(A, cur === "none" ? "dissolve" : cur === "dissolve" ? "black" : "none", (A.tr && A.tr.d) || 1);
+          const ord = ["none", "dissolve", "black", "slide", "wipe"];
+          applyTrans(A, ord[(ord.indexOf(cur) + 1) % ord.length], (A.tr && A.tr.d) || 1);
           commit();
         });
         tr.appendChild(b);
@@ -343,7 +348,7 @@ function renderProps(light) {
       const nx = nextOnTrack(c);
       if (nx && nx.start < c.start + c.dur + 0.25) {
         const tr = c.tr || { t: "none", d: 1 };
-        h += row(t("trans"), `<select id="p_tr">${["none", "dissolve", "black"].map(x => `<option value="${x}" ${tr.t === x ? "selected" : ""}>${t(x)}</option>`).join("")}</select>`);
+        h += row(t("trans"), `<select id="p_tr">${["none", "dissolve", "black", "slide", "wipe"].map(x => `<option value="${x}" ${tr.t === x ? "selected" : ""}>${t(x)}</option>`).join("")}</select>`);
         if (tr.t !== "none") h += row(t("transDur"), `<input id="p_trd" type="range" min=".3" max="3" step=".1" value="${tr.d}">`);
       }
     }
@@ -470,9 +475,9 @@ async function mixAudio(dur) {
     const setV = (v, tm) => { tm = Math.max(tm, lt + .001); g.gain.setValueAtTime(v, tm); lt = tm; };
     const ramp = (v, tm) => { tm = Math.max(tm, lt + .001); g.gain.linearRampToValueAtTime(v, tm); lt = tm; };
     setV(inc || c.fin > 0 ? 0 : c.vol, inc ? inc.w0 : c.start);
-    if (inc) { if (inc.type === "dissolve") ramp(c.vol, inc.w1); else { setV(0, (inc.w0 + inc.w1) / 2); ramp(c.vol, inc.w1); } }
+    if (inc) { if (inc.type === "black") { setV(0, (inc.w0 + inc.w1) / 2); ramp(c.vol, inc.w1); } else ramp(c.vol, inc.w1); }
     else if (c.fin > 0) ramp(c.vol, c.start + c.fin);
-    if (out) { setV(c.vol, out.w0); if (out.type === "dissolve") ramp(0, out.w1); else ramp(0, (out.w0 + out.w1) / 2); }
+    if (out) { setV(c.vol, out.w0); if (out.type === "black") ramp(0, (out.w0 + out.w1) / 2); else ramp(0, out.w1); }
     else if (c.fout > 0) { setV(c.vol, Math.max(c.start + (c.fin || 0), end - c.fout)); ramp(0, end); }
     src.connect(g); g.connect(oc.destination); src.start(c.start, c.in, c.dur * c.speed);
   }
