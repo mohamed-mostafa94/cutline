@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutline - video editor in your browser</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">&#9986; Cutline</div>
+  <button id="btnImport" data-i="import">Import</button>
+  <input id="file" type="file" accept="video/*,audio/*,image/*" multiple hidden>
+  <button id="btnText" data-i="addText">+ Text</button>
+  <button id="btnSrt" data-i="srt">Subtitles (.srt)</button>
+  <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
+  <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
+  <span class="sp"></span>
+  <button id="btnLang">AR</button>
+  <button id="btnExport" class="primary" data-i="export">Export</button>
+</header>
+<main>
+  <aside id="media"><h3 data-i="media">Media</h3><div id="assets" class="empty" data-i="drop">Drop files here or press Import</div></aside>
+  <section id="stage">
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div class="transport">
+      <button id="btnPlay">&#9654;</button>
+      <span id="time">0:00.0 / 0:00.0</span>
+      <button id="btnSplit" data-i="split">Split</button>
+      <button id="btnUndo" title="Ctrl+Z">&#8630;</button><button id="btnRedo" title="Ctrl+Shift+Z">&#8631;</button>
+      <button id="btnDel" data-i="del">Delete</button>
+      <label>Zoom <input id="zoom" type="range" min="20" max="200" value="60"></label>
+    </div>
+    <div id="exportMsg" hidden></div>
+  </section>
+  <aside id="props"><h3 data-i="props">Properties</h3><div id="propBody" class="empty" data-i="selectClip">Select a clip on the timeline</div></aside>
+</main>
+<section id="timeline">
+  <div id="tlScroll">
+    <div id="tlInner">
+      <div id="ruler"></div>
+      <div class="track" data-track="v"><div class="lbl" data-i="tV">Video</div></div>
+      <div class="track" data-track="t"><div class="lbl" data-i="tT">Text</div></div>
+      <div class="track" data-track="a"><div class="lbl" data-i="tA">Audio</div></div>
+      <div id="playhead"></div>
+    </div>
+  </div>
+</section>
+<script src="fix-webm-duration.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
