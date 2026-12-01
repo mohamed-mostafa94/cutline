@@ -10,13 +10,13 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: " },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: ", enhV: "Enhance", vSharp: "Sharpen (clearer details)", vAuto: "Auto color & contrast", vDenoise: "Reduce noise (slight softening)", aNR: "Reduce noise (voice cleanup)", normBtn: "Normalize loudness", normDone: "Volume set to ", normBig: "File too large to analyze", normFail: "Couldn't analyze this audio" },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: " }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: ", enhV: "تحسين", vSharp: "زيادة الحدة (تفاصيل أوضح)", vAuto: "تحسين الألوان والتباين تلقائيًا", vDenoise: "تقليل التشويش (تنعيم بسيط)", aNR: "تقليل الضوضاء (تنضيف الصوت)", normBtn: "توحيد مستوى الصوت", normDone: "الصوت اتظبط على ", normBig: "الملف كبير جدًا للتحليل", normFail: "مش قادر أحلل الصوت ده" }
 };
 let lang = localStorage.getItem("cutline.lang") || (/^ar/i.test(navigator.language || "") ? "ar" : "en");
 const t = k => L[lang][k] || k;
@@ -59,8 +59,26 @@ function elFor(c) {
   el.addEventListener("loadeddata", () => { if (!S.playing) render(S.t); });
   el.addEventListener("seeked", () => { if (!S.playing) render(S.t); });
   const ac = audio(), src = ac.createMediaElementSource(el), gain = ac.createGain();
-  src.connect(gain); gain.connect(ac.destination); gain.connect(exportDest);
-  return els[c.id] = { el, gain };
+  gain.connect(ac.destination); gain.connect(exportDest);
+  const e = els[c.id] = { el, gain, src };
+  wireA(c, e);
+  return e;
+}
+// Per-clip audio chain: source -> [noise cleanup] -> gain -> out. Rebuilt when the cleanup toggle changes.
+function wireA(c, e) {
+  try { e.src.disconnect(); } catch (_) {}
+  if (e.nr) { e.nr.forEach(n => { try { n.disconnect(); } catch (_) {} }); }
+  e.nr = null;
+  let node = e.src;
+  if (c.aNR) {
+    const ac = e.src.context;
+    const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 100;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;
+    const cp = ac.createDynamicsCompressor(); cp.threshold.value = -24; cp.knee.value = 12; cp.ratio.value = 2.5; cp.attack.value = 0.004; cp.release.value = 0.25;
+    node.connect(hp); hp.connect(lp); lp.connect(cp); node = cp;
+    e.nr = [hp, lp, cp];
+  }
+  node.connect(e.gain);
 }
 
 // ---------- import ----------
@@ -141,6 +159,7 @@ function del() {
   if (!S.sel) return;
   const c = clipById(S.sel); S.clips = S.clips.filter(x => x.id !== S.sel);
   if (c && els[c.id]) { els[c.id].el.pause(); delete els[c.id]; }
+  if (c) delete pcv[c.id];
   S.sel = null; changed();
 }
 function closeGaps() {
@@ -191,6 +210,28 @@ function applyTrans(c, type, d, quiet) {
   B.start = Math.max(0, c.start + c.dur - d);
   renderTimeline(); if (!quiet) renderProps(); render(S.t);
 }
+// Per-clip sharpening: 3x3 unsharp convolution on a capped-size working canvas (preview and export share it).
+const pcv = {};
+function sharpCanvas(c, src, w, h) {
+  const k = Math.min(1, 1280 / Math.max(w, h));
+  const W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
+  let e = pcv[c.id];
+  if (!e || e.W !== W || e.H !== H) {
+    const cnv = (e && e.cnv) || document.createElement("canvas");
+    cnv.width = W; cnv.height = H;
+    e = pcv[c.id] = { cnv, W, H, x: cnv.getContext("2d", { willReadFrequently: true }), buf: new Uint8ClampedArray(W * H * 4) };
+  }
+  e.x.drawImage(src, 0, 0, W, H);
+  const id = e.x.getImageData(0, 0, W, H);
+  const s = e.buf; s.set(id.data); const d = id.data;
+  for (let y = 1; y < H - 1; y++) { const yw = y * W;
+    for (let x = 1; x < W - 1; x++) { const i = (yw + x) * 4;
+      for (let ch = 0; ch < 3; ch++) d[i + ch] = 5 * s[i + ch] - s[i - 4 + ch] - s[i + 4 + ch] - s[i - W * 4 + ch] - s[i + W * 4 + ch];
+    }
+  }
+  e.x.putImageData(id, 0, 0);
+  return e.cnv;
+}
 function render(t, ov) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const vs = S.clips.filter(c => isV(c) && active(c, t)).sort((a, b) => (a.track === b.track ? a.start - b.start : a.track === "v" ? -1 : 1));
@@ -210,9 +251,10 @@ function render(t, ov) {
     else if (a.kind === "image") { src = a.img; w = a.w; h = a.h; }
     else { const e = elFor(c); if (e && !e.el.error && !badClip[c.id]) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
     if (!src || !w) continue;
+    if (c.vSharp) src = sharpCanvas(c, src, w, h);
     const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
-    ctx.filter = ((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")).trim() || "none";
+    ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + (c.vAuto ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise ? " blur(0.5px)" : "")).trim() || "none";
     if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
     ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(src, -w * k / 2, -h * k / 2, w * k, h * k); ctx.restore();
@@ -357,13 +399,19 @@ function renderProps(light) {
   } else {
     if (a.kind !== "image") {
       h += row(t("speed"), `<select id="p_speed">${[.25, .5, .75, 1, 1.25, 1.5, 2, 3, 4].map(s => `<option ${c.speed === s ? "selected" : ""}>${s}</option>`).join("")}</select>`);
-      h += row(t("volume") + " " + Math.round(c.vol * 100) + "%", `<input id="p_vol" type="range" min="0" max="2" step=".05" value="${c.vol}">`);
+      h += row(t("volume") + " " + Math.round(c.vol * 100) + "%", `<input id="p_vol" type="range" min="0" max="3" step=".05" value="${c.vol}">`);
+      h += `<label class="chk"><input type="checkbox" id="p_aNR" ${c.aNR ? "checked" : ""}> <span>${t("aNR")}</span></label>`;
+      h += `<button id="p_norm">${t("normBtn")}</button>`;
     }
     if (a.kind !== "audio") {
       h += row(t("trackSel"), `<select id="p_track"><option value="v" ${c.track === "v" ? "selected" : ""}>${t("main")}</option><option value="v2" ${c.track === "v2" ? "selected" : ""}>${t("overlay")}</option></select>`);
       h += row(t("scale"), `<input id="p_scale" type="range" min=".1" max="2" step=".05" value="${c.scale ?? 1}">`) + row(t("posx"), `<input id="p_px" type="range" min="-60" max="60" step="1" value="${c.px || 0}">`) + row(t("posy"), `<input id="p_py" type="range" min="-60" max="60" step="1" value="${c.py || 0}">`) + row(t("opacity"), `<input id="p_op" type="range" min="0" max="1" step=".05" value="${c.opacity ?? 1}">`);
       h += row(t("filter"), `<select id="p_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`);
       h += row(t("brightness"), `<input id="p_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
+      h += `<div class="ptitle">${t("enhV")}</div>`;
+      h += `<label class="chk"><input type="checkbox" id="p_sharp" ${c.vSharp ? "checked" : ""}> <span>${t("vSharp")}</span></label>`;
+      h += `<label class="chk"><input type="checkbox" id="p_autoV" ${c.vAuto ? "checked" : ""}> <span>${t("vAuto")}</span></label>`;
+      h += `<label class="chk"><input type="checkbox" id="p_denoise" ${c.vDenoise ? "checked" : ""}> <span>${t("vDenoise")}</span></label>`;
       const nx = nextOnTrack(c);
       if (nx && nx.start < c.start + c.dur + 0.25) {
         const tr = c.tr || { t: "none", d: 1 };
@@ -387,9 +435,42 @@ function renderProps(light) {
   on("p_fin", v => c.fin = +v); on("p_fout", v => c.fout = +v);
   on("p_tr", v => { applyTrans(c, v, (c.tr && c.tr.d) || 1); commit(); }, "change");
   on("p_trd", v => applyTrans(c, c.tr.t, +v, true));
+  const cb = (i, f) => { const el = $("#" + i); if (el) el.addEventListener("change", () => { f(el.checked); render(S.t); renderTimeline(); }); };
+  cb("p_sharp", v => c.vSharp = v); cb("p_autoV", v => c.vAuto = v); cb("p_denoise", v => c.vDenoise = v);
+  cb("p_aNR", v => { c.aNR = v; if (els[c.id]) wireA(c, els[c.id]); });
+  const nb = $("#p_norm"); if (nb) nb.onclick = () => normClip(c);
   $("#p_gaps").onclick = closeGaps;
 }
 var e; // legacy scratch used in volume label
+const say = s => { const m = $("#exportMsg"); m.hidden = false; m.textContent = s; };
+// Approximate BS.1770 loudness (K-weighting lite: high-shelf + high-pass, mono sum, no gating).
+async function loudnessLUFS(buf) {
+  const oc = new OfflineAudioContext(1, buf.length, buf.sampleRate);
+  const s = oc.createBufferSource(); s.buffer = buf;
+  const shelf = oc.createBiquadFilter(); shelf.type = "highshelf"; shelf.frequency.value = 1500; shelf.gain.value = 4;
+  const hp = oc.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 38;
+  s.connect(shelf); shelf.connect(hp); hp.connect(oc.destination); s.start();
+  const out = await oc.startRendering();
+  const d = out.getChannelData(0); let sum = 0;
+  for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
+  const ms = sum / Math.max(1, d.length);
+  return ms > 0 ? -0.691 + 10 * Math.log10(ms) : -70;
+}
+// One-tap loudness normalization: measures the clip, sets its volume so it lands near -16 LUFS.
+async function normClip(c) {
+  const a = S.assets[c.asset]; if (!a || a.kind === "image") return;
+  try {
+    if (!a.buf) {
+      if (a.file && a.file.size > MAXDECODE()) { say(t("normBig")); return; }
+      a.buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(a.url)).arrayBuffer());
+    }
+    const lufs = await loudnessLUFS(a.buf);
+    c.vol = Math.min(3, Math.max(0.05, Math.round(Math.pow(10, (-16 - lufs) / 20) * 20) / 20));
+    if (els[c.id]) els[c.id].gain.gain.value = c.vol;
+    say(t("normDone") + Math.round(c.vol * 100) + "%");
+    commit(); renderProps();
+  } catch (err) { console.error(err); say(t("normFail")); }
+}
 
 const H = { stack: [JSON.stringify([])], i: 0 };
 function commit() { scheduleSave(); const j = JSON.stringify(S.clips); if (j === H.stack[H.i]) return; H.stack = H.stack.slice(0, H.i + 1); H.stack.push(j); if (H.stack.length > 100) H.stack.shift(); H.i = H.stack.length - 1; }
@@ -504,7 +585,14 @@ async function mixAudio(dur) {
     else if (c.fin > 0) ramp(c.vol, c.start + c.fin);
     if (out) { setV(c.vol, out.w0); if (out.type === "black") ramp(0, (out.w0 + out.w1) / 2); else ramp(0, out.w1); }
     else if (c.fout > 0) { setV(c.vol, Math.max(c.start + (c.fin || 0), end - c.fout)); ramp(0, end); }
-    src.connect(g); g.connect(oc.destination); src.start(c.start, c.in, c.dur * c.speed);
+    let node = src;
+    if (c.aNR) {
+      const hp = oc.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 100;
+      const lp = oc.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;
+      const cp = oc.createDynamicsCompressor(); cp.threshold.value = -24; cp.knee.value = 12; cp.ratio.value = 2.5;
+      src.connect(hp); hp.connect(lp); lp.connect(cp); node = cp;
+    }
+    node.connect(g); g.connect(oc.destination); src.start(c.start, c.in, c.dur * c.speed);
   }
   return oc.startRendering();
 }
