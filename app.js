@@ -444,31 +444,48 @@ function renderTimeline() {
   });
   updateHead();
 }
-// fixed centre playhead: the filmstrip scrolls under it
-let tlPad = 0, tlDrag = false, scrollProg = 0;
-function tlLayout() {
-  const sc = $("#tlScroll"); if (!sc) return;
-  tlPad = Math.max(0, sc.clientWidth / 2 - 60);
-  const ti = $("#tlInner"); ti.style.paddingLeft = tlPad + "px"; ti.style.paddingRight = tlPad + "px";
-}
-function tlCenterT() { const sc = $("#tlScroll"); return (sc.scrollLeft + sc.clientWidth / 2 - tlPad - 60) / S.pps; }
-function tlGo(t) {
+// moving playhead: the strip scrolls freely, the playhead line sits at its time
+const TLX = 44; // label gutter width
+let tlDrag = false, scrollProg = 0;
+function tlLayout() { const ti = $("#tlInner"); if (ti) { ti.style.paddingLeft = "0px"; ti.style.paddingRight = "0px"; } }
+function tlGo(t) { // keep the playhead in view while playing or scrubbing
   const sc = $("#tlScroll"); if (!sc || !sc.clientWidth) return;
-  scrollProg++; sc.scrollLeft = tlPad + 60 + t * S.pps - sc.clientWidth / 2;
+  const x = TLX + t * S.pps;
+  let to = null;
+  if (x < sc.scrollLeft + 20) to = x - 20;
+  else if (x > sc.scrollLeft + sc.clientWidth - 40) to = x - sc.clientWidth + 40;
+  if (to === null) return;
+  scrollProg++; sc.scrollLeft = Math.max(0, to);
   requestAnimationFrame(() => { scrollProg = Math.max(0, scrollProg - 1); });
 }
 function updateHead() {
+  const ph = $("#playhead"); if (ph) ph.style.left = (TLX + S.t * S.pps) + "px";
   $("#time").textContent = fmt(S.t) + " / " + fmt(total());
   if (!sbDrag && sb) { const T = total(); sb.value = T > 0 ? Math.round(S.t / T * 1000) : 0; }
   if (!tlDrag) tlGo(S.t);
+  syncGutter();
 }
 {
   const sc = $("#tlScroll");
-  sc.addEventListener("scroll", () => { if (scrollProg) return; const t = tlCenterT(); if (Math.abs(t - S.t) > 0.002) seek(t); }, { passive: true });
   sc.addEventListener("pointerdown", e => { if (e.pointerType === "touch") tlDrag = true; }, { capture: true, passive: true });
   const tlUp = () => { tlDrag = false; };
   window.addEventListener("pointerup", tlUp); window.addEventListener("pointercancel", tlUp);
-  window.addEventListener("resize", () => { tlLayout(); tlGo(S.t); });
+  window.addEventListener("resize", () => tlGo(S.t));
+}
+function syncGutter() { // selected clip's cover + mute toggle in the label gutter
+  const g = $("#clipGutter"); if (!g) return;
+  const c = clipById(S.sel);
+  if (!c) { g.hidden = true; return; }
+  const tr = [...document.querySelectorAll(".track")].find(x => x.dataset.track === c.track);
+  if (!tr) { g.hidden = true; return; }
+  const wrap = $("#tlWrap").getBoundingClientRect(), r = tr.getBoundingClientRect();
+  g.hidden = false; g.style.top = (r.top - wrap.top) + "px"; g.style.height = r.height + "px";
+  const a = S.assets[c.asset], img = g.querySelector("img");
+  if (a && a.thumb) { img.src = a.thumb; img.style.visibility = "visible"; } else img.style.visibility = "hidden";
+  const mb = g.querySelector("button"), on = (c.vol || 0) > 0;
+  mb.textContent = on ? "\u{1F50A}" : "\u{1F507}";
+  mb.title = t(on ? "muteClip" : "unmuteClip");
+  mb.classList.toggle("muted", !on);
 }
 // drag / trim
 let drag = null;
@@ -489,10 +506,10 @@ function snap(v, c) {
 window.addEventListener("pointermove", ev => {
   if (!drag) return;
   if (drag.mode === "maybe") {
-    if (Math.abs(ev.clientX - drag.x) > 10) { clearTimeout(drag.lp); drag.mode = "scroll"; drag.sl = $("#tlScroll").scrollLeft; }
+    if (Math.abs(ev.clientX - drag.x) > 10) { clearTimeout(drag.lp); drag.mode = "scroll"; drag.sl = S.t; }
     else return;
   }
-  if (drag.mode === "scroll") { $("#tlScroll").scrollLeft = drag.sl - (ev.clientX - drag.x); return; }
+  if (drag.mode === "scroll") { seek(drag.sl + (drag.x - ev.clientX) / S.pps); return; } // drag the strip to scrub
   const { c, o } = drag, mode = drag.mode, d = (ev.clientX - drag.x) / S.pps;
   if (Math.abs(ev.clientX - drag.x) > 8) drag.moved = true;
   const isT = c.track === "t";
@@ -517,10 +534,14 @@ window.addEventListener("pointerup", ev => {
 });
 let bgScrubUntil = 0;
 $("#tlScroll").addEventListener("pointerdown", ev => {
-  if (ev.pointerType === "touch") return; // touch scrolls the strip natively
-  if (ev.target.closest(".clip,.tjb,button,input,select")) return;
-  const x0 = ev.clientX, tA = S.t;
-  const mv = e => { if (Math.abs(e.clientX - x0) > 4) bgScrubUntil = Date.now() + 150; seek(tA + (e.clientX - x0) / S.pps); };
+  if (ev.target.closest(".clip,.tjb,button,input,select,.addrow")) return;
+  const onRuler = !!ev.target.closest("#ruler");
+  const x0 = ev.clientX, tA = S.t, rr = $("#ruler").getBoundingClientRect();
+  const mv = e => {
+    if (Math.abs(e.clientX - x0) > 4) bgScrubUntil = Date.now() + 150;
+    if (onRuler) seek((e.clientX - rr.left) / S.pps); else seek(tA + (x0 - e.clientX) / S.pps); // ruler = jump, strip = drag
+  };
+  mv(ev);
   const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
   window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
 });
@@ -1012,7 +1033,11 @@ function renderToolBody() {
     return;
   }
   const c = needClip();
-  if (!c) { box.innerHTML = `<div class="empty">${t("selectClip")}</div>`; return; }
+  if (!c) {
+    box.innerHTML = `<div class="empty">${t("selectClip")}</div>` + (toolOpen === "audio" ? `<div class="btnrow"><button id="q_imp2">${t("import")}</button></div>` : "");
+    const q = $("#q_imp2"); if (q) q.onclick = () => $("#file").click();
+    return;
+  }
   const a = S.assets[c.asset] || { kind: "video" };
   if (toolOpen === "split") {
     box.innerHTML = `<div class="btnrow"><button id="q_split">${t("split")}</button><button id="q_del">${t("del")}</button></div>` +
@@ -1112,6 +1137,20 @@ function renderPicker() {
   const qa = $("#q_add"); if (qa) qa.onclick = () => { const ids = [...pick]; pick.clear(); ids.forEach(id => addToTimeline(id)); showTool(null); };
 }
 $("#tpClose").onclick = () => showTool(null);
+{
+  const mb = $("#cgMute");
+  if (mb) mb.onclick = ev => {
+    ev.stopPropagation();
+    const c = clipById(S.sel); if (!c) return;
+    if ((c.vol || 0) > 0) { c.prevVol = c.vol; c.vol = 0; } else { c.vol = c.prevVol || 1; }
+    if (els[c.id]) els[c.id].gain.gain.value = c.vol;
+    commit(); renderTimeline(); render(S.t); if (toolOpen) renderToolBody();
+  };
+  document.querySelectorAll("#addRows .addrow").forEach(b => b.onclick = () => {
+    showTool(b.dataset.act);
+    $("#toolPanel").scrollIntoView({ block: "nearest" });
+  });
+}
 buildToolBar();
 window.__tbReady = true;
 if (toolOpen) { $("#tpTitle").textContent = t(TOOLS.find(x => x[0] === toolOpen)[2]); renderToolBody(); }
@@ -1154,8 +1193,8 @@ offerRestore();
 // ---------- pinch zoom + zoom buttons ----------
 function setZoom(v, anchorX) {
   const sc = $("#tlScroll"), old = S.pps, nv = Math.max(20, Math.min(300, v)); if (nv === old) return;
-  const ax = anchorX ?? sc.clientWidth / 2, tt = (sc.scrollLeft + ax - tlPad - 60) / old;
-  S.pps = nv; $("#zoom").value = nv; renderTimeline(); scrollProg++; sc.scrollLeft = tt * nv + tlPad + 60 - ax; requestAnimationFrame(() => { scrollProg = Math.max(0, scrollProg - 1); });
+  const ax = anchorX ?? sc.clientWidth / 2, tt = (sc.scrollLeft + ax - TLX) / old;
+  S.pps = nv; $("#zoom").value = nv; renderTimeline(); scrollProg++; sc.scrollLeft = Math.max(0, tt * nv + TLX - ax); requestAnimationFrame(() => { scrollProg = Math.max(0, scrollProg - 1); });
 }
 $("#zoom").oninput = e => setZoom(+e.target.value);
 $("#btnZin").onclick = () => setZoom(S.pps * 1.4); $("#btnZout").onclick = () => setZoom(S.pps / 1.4);
