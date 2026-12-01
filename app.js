@@ -25,7 +25,8 @@ function applyLang() {
 }
 
 // ---------- state ----------
-const S = { assets: {}, clips: [], sel: null, sels: [], t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1" };
+const S = { assets: {}, clips: [], sel: null, sels: [], t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1",
+  enhQ: localStorage.getItem("cutline.enhQ") !== "0", poster: null };
 function setSel(id, add) {
   const was = S.sel;
   if (!add) S.sels = id ? [id] : [];
@@ -257,8 +258,8 @@ function applyTrans(c, type, d, quiet) {
 }
 // Per-clip sharpening: 3x3 unsharp convolution on a capped-size working canvas (preview and export share it).
 const pcv = {};
-function sharpCanvas(c, src, w, h) {
-  const k = Math.min(1, 1280 / Math.max(w, h));
+function sharpCanvas(c, src, w, h, cap) {
+  const k = Math.min(1, (cap || 1280) / Math.max(w, h));
   const W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
   let e = pcv[c.id];
   if (!e || e.W !== W || e.H !== H) {
@@ -294,6 +295,8 @@ function coverRect(r) {
 }
 function render(t, ov) {
   const pq = S.pvFast && !ov && !exporting; // fast preview: skip heavy per-pixel work while editing, never during export
+  const enh = exporting && S.enhQ; // export enhancement: sharpen frames + high quality resampling
+  ctx.imageSmoothingQuality = enh ? "high" : "low";
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const vs = S.clips.filter(c => isV(c) && active(c, t)).sort((a, b) => (a.track === b.track ? a.start - b.start : a.track === "v" ? -1 : 1));
   const tm = {}, tsh = {}, twp = {}; // transition alpha, x-shift (fraction of width), wipe reveal (0..1)
@@ -312,7 +315,7 @@ function render(t, ov) {
     else if (a.kind === "image") { src = a.img; w = a.w; h = a.h; }
     else { const e = elFor(c); if (e && !e.el.error && !badClip[c.id]) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
     if (!src || !w) continue;
-    if (c.vSharp && !pq) { src = sharpCanvas(c, src, w, h); w = src.width; h = src.height; }
+    if ((c.vSharp || enh) && !pq) { src = sharpCanvas(c, src, w, h, enh ? 1600 : 1280); w = src.width; h = src.height; }
     const cl = c.cropL || 0, ct = c.cropT || 0, crr = c.cropR || 0, cb = c.cropB || 0;
     const cw = w * (1 - cl - crr), chh = h * (1 - ct - cb);
     if (cw < 2 || chh < 2) continue;
@@ -476,6 +479,7 @@ function updateHead() {
   if (!tlDrag) tlGo(S.t);
   syncGutter();
   pinLabels();
+  if (toolOpen === "poster") posterPreview();
 }
 function pinLabels() { // track labels stay at the left edge while the strip scrolls sideways
   const sc = $("#tlScroll"); if (!sc) return;
@@ -831,12 +835,16 @@ function openExpMenu(anchor) {
   m.innerHTML = `<div class="emTitle">${t("expQ")}</div>` + opts.map(([h, label]) => {
     const [w2, h2] = expDims(h);
     return `<button class="emOpt${h === expH ? " on" : ""}" data-h="${h}"><span>${label}</span><small>${w2}\u00D7${h2}</small></button>`;
-  }).join("");
+  }).join("") + `<button class="emOpt emChk${S.enhQ ? " on" : ""}" data-enh="1"><span>${t("enhQ")}</span><small>${S.enhQ ? "ON" : "OFF"}</small></button>`;
   m.hidden = false;
   const r = anchor.getBoundingClientRect(), mh = m.offsetHeight || 200;
   m.style.left = Math.max(8, Math.min(window.innerWidth - (m.offsetWidth || 220) - 8, r.left + r.width / 2 - (m.offsetWidth || 220) / 2)) + "px";
   if (r.bottom + 6 + mh > window.innerHeight) m.style.top = Math.max(8, r.top - mh - 6) + "px"; else m.style.top = (r.bottom + 6) + "px";
-  m.querySelectorAll(".emOpt").forEach(b => b.onclick = ev => { ev.stopPropagation(); expH = +b.dataset.h; m.hidden = true; exportAuto(); });
+  m.querySelectorAll(".emOpt").forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    if (b.dataset.enh) { S.enhQ = !S.enhQ; localStorage.setItem("cutline.enhQ", S.enhQ ? "1" : "0"); openExpMenu(anchor); return; }
+    expH = +b.dataset.h; m.hidden = true; exportAuto();
+  });
 }
 document.addEventListener("pointerdown", ev => { const m = $("#expMenu"); if (m && !m.hidden && !ev.target.closest("#expMenu")) m.hidden = true; }, true);
 async function exportAuto() {
@@ -1002,7 +1010,7 @@ const MAGIC = "CUTLINE1";
 async function buildProjectBlob() {
   const assets = Object.values(S.assets); let off = 0;
   const meta = assets.map(a => { const m = { id: a.id, name: a.name, kind: a.kind, type: a.file.type, size: a.file.size, off }; off += a.file.size; return m; });
-  const hb = new TextEncoder().encode(JSON.stringify({ v: 1, clips: S.clips, assets: meta, size: [cv.width, cv.height] }));
+  const hb = new TextEncoder().encode(JSON.stringify({ v: 1, clips: S.clips, assets: meta, size: [cv.width, cv.height], poster: S.poster || null }));
   const len = new Uint8Array(8); new DataView(len.buffer).setUint32(0, hb.length, true);
   return new Blob([new TextEncoder().encode(MAGIC), len, hb, ...assets.map(a => a.file)], { type: "application/octet-stream" });
 }
@@ -1021,6 +1029,7 @@ async function loadProject(P, files) {
   S.clips = P.clips; S.clips.forEach(c => { const n = parseInt(String(c.id).slice(1)); if (n >= uid) uid = n + 1; });
   Object.keys(S.assets).forEach(k => { const n = parseInt(k.slice(1)); if (n >= uid) uid = n + 1; });
   if (P.size) { cv.width = P.size[0]; cv.height = P.size[1]; $("#aspect").value = P.size.join("x"); }
+  S.poster = P.poster || null;
   H.stack = [JSON.stringify(S.clips)]; H.i = 0;
   renderAssets(); renderTimeline(); renderProps(); render(0);
 }
@@ -1034,7 +1043,7 @@ $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.val
 const TOOLS = [
   ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["delete", "\u{1F5D1}", "del", "act"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
-  ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"],
+  ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
   ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
@@ -1104,6 +1113,17 @@ function renderToolBody() {
     $("#q_zoom").oninput = e => setZoom(+e.target.value);
     $("#q_full").onclick = () => $("#btnFull").click();
     $("#q_pq").onclick = () => { $("#btnPQ").click(); $("#q_pq").classList.toggle("pqon", S.pvFast); };
+    return;
+  }
+  if (toolOpen === "poster") {
+    box.innerHTML = `<div class="pvw"><canvas id="q_pcv"></canvas></div>` +
+      `<div class="btnrow"><button id="q_pSet" class="primary">${t("posterSet")}</button><button id="q_pDl">${t("posterDl")}</button>` +
+      (S.poster ? `<button id="q_pClr">${t("posterClr")}</button>` : "") + `</div>` +
+      `<div class="pnote">${S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div>`;
+    posterPreview();
+    $("#q_pSet").onclick = () => { S.poster = { t: Math.round(S.t * 1000) / 1000 }; scheduleSave(); renderToolBody(); };
+    $("#q_pDl").onclick = () => savePoster();
+    const pcl = $("#q_pClr"); if (pcl) pcl.onclick = () => { S.poster = null; scheduleSave(); renderToolBody(); };
     return;
   }
   const c = needClip();
@@ -1182,6 +1202,27 @@ function renderToolBody() {
     return;
   }
 }
+// cover image (poster): preview of the frame under the playhead, save as JPG, kept with the project
+function posterPreview() {
+  const pc = $("#q_pcv"); if (!pc || exporting) return;
+  const ar = cv.height / Math.max(1, cv.width), W = 320;
+  const H = Math.max(60, Math.round(W * ar));
+  if (pc.width !== W || pc.height !== H) { pc.width = W; pc.height = H; }
+  try { pc.getContext("2d").drawImage(cv, 0, 0, W, H); } catch (e) {}
+}
+async function savePoster() {
+  const tm = S.poster ? S.poster.t : S.t, keep = S.t;
+  try { await seekAll(tm); render(tm); } catch (e) {}
+  cv.toBlob(b => {
+    if (!b) { say(t("badFile")); return; }
+    const u = URL.createObjectURL(b), a = document.createElement("a");
+    a.href = u; a.download = "cutline-cover.jpg"; a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 5000);
+    say(t("saved") + " (JPG, " + cv.width + "\u00D7" + cv.height + ")");
+  }, "image/jpeg", 0.92);
+  render(keep);
+}
+
 // media picker grid (mobile)
 const pick = new Set();
 function renderPicker() {
