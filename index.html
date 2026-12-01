@@ -10,6 +10,7 @@
 <header>
   <div class="brand">&#9986; Cutline</div>
   <button id="btnImport" data-i="import">Import</button>
+  <button id="btnSave" data-i="save">Save</button><button id="btnOpen" data-i="open">Open</button><input id="projFile" type="file" accept=".cutline" hidden>
   <input id="file" type="file" accept="video/*,audio/*,image/*" multiple hidden>
   <button id="btnText" data-i="addText">+ Text</button>
   <button id="btnSrt" data-i="srt">Subtitles (.srt)</button>
@@ -24,11 +25,12 @@
   <section id="stage">
     <canvas id="cv" width="1280" height="720"></canvas>
     <div class="transport">
-      <button id="btnPlay">&#9654;</button>
+      <button id="btnMedia" class="mob" data-i="mediaBtn">Media</button><button id="btnPlay">&#9654;</button>
       <span id="time">0:00.0 / 0:00.0</span>
       <button id="btnSplit" data-i="split">Split</button>
       <button id="btnUndo" title="Ctrl+Z">&#8630;</button><button id="btnRedo" title="Ctrl+Shift+Z">&#8631;</button>
       <button id="btnDel" data-i="del">Delete</button>
+      <button id="btnProps" class="mob" data-i="propsBtn">Properties</button>
       <label>Zoom <input id="zoom" type="range" min="20" max="200" value="60"></label>
     </div>
     <div id="exportMsg" hidden></div>

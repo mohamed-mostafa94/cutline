@@ -42,3 +42,24 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .row input[type=range]{width:100%}
 [dir=rtl] header,[dir=rtl] main,[dir=rtl] aside{direction:rtl}
 .clip .wf{position:absolute;left:0;bottom:0;top:auto;height:70%;width:100%;pointer-events:none}.clip{z-index:1}.clip .h{z-index:3}
+
+.mob{display:none}
+.clip,#ruler{touch-action:none}
+@media (max-width:820px){
+ header{overflow-x:auto;white-space:nowrap;padding:6px 8px}
+ header>*{flex:none}
+ button,select{min-height:38px}
+ main{flex-direction:column;position:relative}
+ aside{display:none;position:absolute;left:0;right:0;bottom:0;width:auto!important;max-height:44%;z-index:20;border-top:1px solid #2a2e38;box-shadow:0 -6px 20px #000a}
+ body.showMedia #media{display:block}
+ body.showProps #props{display:block}
+ .mob{display:inline-block}
+ #stage{padding:6px;justify-content:flex-start}
+ .transport{flex-wrap:wrap;justify-content:center;gap:6px}
+ .transport label{display:none}
+ #cv{max-height:calc(100% - 100px)}
+ #timeline{height:210px}
+ .track{height:60px}
+ .clip .h{width:16px}
+ #time{min-width:100px}
+}

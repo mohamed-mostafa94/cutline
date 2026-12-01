@@ -10,13 +10,13 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline" },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline" },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني" }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني" }
 };
 let lang = "en";
 const t = k => L[lang][k] || k;
@@ -61,11 +61,12 @@ function elFor(c) {
 }
 
 // ---------- import ----------
-async function addFiles(files) {
-  for (const f of files) {
+async function addFiles(files, ids) {
+  for (let fi = 0; fi < files.length; fi++) {
+    const f = files[fi];
     const kind = f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : f.type.startsWith("image") ? "image" : null;
     if (!kind) continue;
-    const a = { id: id(), name: f.name, kind, file: f, url: URL.createObjectURL(f), dur: 5, thumb: null };
+    const a = { id: ids ? ids[fi] : id(), name: f.name, kind, file: f, url: URL.createObjectURL(f), dur: 5, thumb: null };
     if (kind === "image") { a.img = new Image(); a.img.src = a.url; await a.img.decode().catch(() => {}); a.w = a.img.naturalWidth; a.h = a.img.naturalHeight; a.thumb = a.url; }
     else {
       const m = document.createElement(kind === "video" ? "video" : "audio"); m.preload = "metadata"; m.src = a.url;
@@ -194,7 +195,7 @@ function renderAssets() {
   list.forEach(a => {
     const d = document.createElement("div"); d.className = "asset"; d.title = t("moveTip");
     d.innerHTML = (a.thumb ? `<img src="${a.thumb}">` : `<div class="ph">${a.kind === "audio" ? "&#9835;" : "&#9654;"}</div>`) + `<div><div class="nm"></div><small>${a.kind} ${a.kind === "image" ? "" : fmt(a.dur)}</small></div>`;
-    d.querySelector(".nm").textContent = a.name; d.onclick = () => addToTimeline(a.id); box.appendChild(d);
+    d.querySelector(".nm").textContent = a.name; d.onclick = () => { addToTimeline(a.id); document.body.classList.remove("showMedia"); }; box.appendChild(d);
   });
 }
 
@@ -342,7 +343,7 @@ window.addEventListener("keydown", e => {
 });
 document.body.addEventListener("dragover", e => e.preventDefault());
 document.body.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
-window.__S = S; // for tests
+window.__S = S; window.__proj = { buildProjectBlob, openProjectFile }; // for tests
 applyLang(); renderTimeline(); render(0);
 
 // ---------- waveform ----------
@@ -507,3 +508,36 @@ class FrameSrc {
   }
   close() { if (this.closed) return; this.closed = true; this.q.forEach(f => f.close()); this.q = []; try { this.dec.close(); } catch (e) {} }
 }
+
+// ---------- save / open project (single .cutline file on the device) ----------
+const MAGIC = "CUTLINE1";
+async function buildProjectBlob() {
+  const assets = Object.values(S.assets); let off = 0;
+  const meta = assets.map(a => { const m = { id: a.id, name: a.name, kind: a.kind, type: a.file.type, size: a.file.size, off }; off += a.file.size; return m; });
+  const hb = new TextEncoder().encode(JSON.stringify({ v: 1, clips: S.clips, assets: meta, size: [cv.width, cv.height] }));
+  const len = new Uint8Array(8); new DataView(len.buffer).setUint32(0, hb.length, true);
+  return new Blob([new TextEncoder().encode(MAGIC), len, hb, ...assets.map(a => a.file)], { type: "application/octet-stream" });
+}
+async function openProjectFile(file) {
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (new TextDecoder().decode(head.slice(0, 8)) !== MAGIC) throw new Error("bad");
+  const hl = new DataView(head.buffer, 8, 8).getUint32(0, true);
+  const P = JSON.parse(await file.slice(16, 16 + hl).text()), base = 16 + hl;
+  stop(); Object.values(els).forEach(e => e.el.pause()); for (const k in els) delete els[k];
+  S.assets = {}; S.clips = []; S.sel = null; S.t = 0;
+  const files = P.assets.map(m => new File([file.slice(base + m.off, base + m.off + m.size)], m.name, { type: m.type }));
+  await addFiles(files, P.assets.map(m => m.id));
+  S.clips = P.clips; S.clips.forEach(c => { const n = parseInt(String(c.id).slice(1)); if (n >= uid) uid = n + 1; });
+  Object.keys(S.assets).forEach(k => { const n = parseInt(k.slice(1)); if (n >= uid) uid = n + 1; });
+  if (P.size) { cv.width = P.size[0]; cv.height = P.size[1]; $("#aspect").value = P.size.join("x"); }
+  H.stack = [JSON.stringify(S.clips)]; H.i = 0;
+  renderAssets(); renderTimeline(); renderProps(); render(0);
+}
+$("#btnSave").onclick = async () => {
+  const b = await buildProjectBlob(), u = URL.createObjectURL(b), a = document.createElement("a");
+  a.href = u; a.download = "project.cutline"; a.click(); const m = $("#exportMsg"); m.hidden = false; m.textContent = t("saved") + " (" + (b.size / 1e6).toFixed(1) + " MB)";
+};
+$("#btnOpen").onclick = () => $("#projFile").click();
+$("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
+$("#btnMedia").onclick = () => { document.body.classList.toggle("showMedia"); document.body.classList.remove("showProps"); };
+$("#btnProps").onclick = () => { document.body.classList.toggle("showProps"); document.body.classList.remove("showMedia"); };
