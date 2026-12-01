@@ -10,13 +10,13 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: ", enhV: "Enhance", vSharp: "Sharpen (clearer details)", vAuto: "Auto color & contrast", vDenoise: "Reduce noise (slight softening)", aNR: "Reduce noise (voice cleanup)", normBtn: "Normalize loudness", normDone: "Volume set to ", normBig: "File too large to analyze", normFail: "Couldn't analyze this audio" },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", slide: "Slide", wipe: "Wipe", transDur: "Transition (s)", badMedia: "Couldn't read: ", dupMedia: "Already added: ", skipped: "clip(s) skipped - unreadable media", skipBig: "audio skipped for very large file(s)", skipBad: "audio skipped - unreadable", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: ", enhV: "Enhance", vSharp: "Sharpen (clearer details)", vAuto: "Auto color & contrast", vDenoise: "Reduce noise (slight softening)", aNR: "Reduce noise (voice cleanup)", normBtn: "Normalize loudness", normDone: "Volume set to ", normBig: "File too large to analyze", normFail: "Couldn't analyze this audio", coverT: "Cover a logo", coverPick: "Select area on preview", coverRe: "Reselect area", coverMode: "Cover style", coverDel: "Remove cover", coverTip: "Drag on the preview to select the area to cover", pix: "Pixelate", cropT: "Crop edges", cropL: "Crop left %", cropR: "Crop right %", cropT2: "Crop top %", cropB: "Crop bottom %" },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: ", enhV: "تحسين", vSharp: "زيادة الحدة (تفاصيل أوضح)", vAuto: "تحسين الألوان والتباين تلقائيًا", vDenoise: "تقليل التشويش (تنعيم بسيط)", aNR: "تقليل الضوضاء (تنضيف الصوت)", normBtn: "توحيد مستوى الصوت", normDone: "الصوت اتظبط على ", normBig: "الملف كبير جدًا للتحليل", normFail: "مش قادر أحلل الصوت ده" }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", slide: "سحب", wipe: "مسح", transDur: "مدة الانتقال (ث)", badMedia: "مش قادر أقرأ: ", dupMedia: "مضاف قبل كده: ", skipped: "مقاطع اتخطت - الملف مش قابل للقراءة", skipBig: "اتخطى صوت ملفات كبيرة جدا", skipBad: "اتخطى صوت غير قابل للقراءة", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: ", enhV: "تحسين", vSharp: "زيادة الحدة (تفاصيل أوضح)", vAuto: "تحسين الألوان والتباين تلقائيًا", vDenoise: "تقليل التشويش (تنعيم بسيط)", aNR: "تقليل الضوضاء (تنضيف الصوت)", normBtn: "توحيد مستوى الصوت", normDone: "الصوت اتظبط على ", normBig: "الملف كبير جدًا للتحليل", normFail: "مش قادر أحلل الصوت ده", coverT: "غطّي اللوجو", coverPick: "حدد المكان على المعاينة", coverRe: "إعادة تحديد المكان", coverMode: "طريقة التغطية", coverDel: "إلغاء التغطية", coverTip: "اسحب على المعاينة لتحديد المكان اللي عايز تغطيه", pix: "بكسلة", cropT: "قص الحواف", cropL: "قص من الشمال %", cropR: "قص من اليمين %", cropT2: "قص من فوق %", cropB: "قص من تحت %" }
 };
 let lang = localStorage.getItem("cutline.lang") || (/^ar/i.test(navigator.language || "") ? "ar" : "en");
 const t = k => L[lang][k] || k;
@@ -232,6 +232,21 @@ function sharpCanvas(c, src, w, h) {
   e.x.putImageData(id, 0, 0);
   return e.cnv;
 }
+// Blur/pixelate a canvas-fraction region (logo/watermark cover). Applied right after the owning clip is drawn.
+const covC = document.createElement("canvas"), covX = covC.getContext("2d");
+function coverRect(r) {
+  const x = r.x * cv.width, y = r.y * cv.height, w = Math.max(2, r.w * cv.width), h = Math.max(2, r.h * cv.height);
+  if (r.mode === "pix") {
+    const tw = Math.max(2, Math.round(w / 24)), th = Math.max(2, Math.round(h / 24));
+    covC.width = tw; covC.height = th;
+    covX.drawImage(cv, x, y, w, h, 0, 0, tw, th);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(covC, 0, 0, tw, th, x, y, w, h); ctx.restore();
+  } else {
+    covC.width = w; covC.height = h;
+    covX.drawImage(cv, x, y, w, h, 0, 0, w, h);
+    ctx.save(); ctx.filter = `blur(${Math.max(6, Math.round(cv.height / 60))}px)`; ctx.drawImage(covC, 0, 0, w, h, x, y, w, h); ctx.restore(); ctx.filter = "none";
+  }
+}
 function render(t, ov) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const vs = S.clips.filter(c => isV(c) && active(c, t)).sort((a, b) => (a.track === b.track ? a.start - b.start : a.track === "v" ? -1 : 1));
@@ -251,14 +266,18 @@ function render(t, ov) {
     else if (a.kind === "image") { src = a.img; w = a.w; h = a.h; }
     else { const e = elFor(c); if (e && !e.el.error && !badClip[c.id]) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
     if (!src || !w) continue;
-    if (c.vSharp) src = sharpCanvas(c, src, w, h);
-    const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
+    if (c.vSharp) { src = sharpCanvas(c, src, w, h); w = src.width; h = src.height; }
+    const cl = c.cropL || 0, ct = c.cropT || 0, crr = c.cropR || 0, cb = c.cropB || 0;
+    const cw = w * (1 - cl - crr), chh = h * (1 - ct - cb);
+    if (cw < 2 || chh < 2) continue;
+    const sw = rot % 180 ? chh : cw, sh = rot % 180 ? cw : chh, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
     ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + (c.vAuto ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise ? " blur(0.5px)" : "")).trim() || "none";
     if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
     ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
-    ctx.drawImage(src, -w * k / 2, -h * k / 2, w * k, h * k); ctx.restore();
+    ctx.drawImage(src, w * cl, h * ct, cw, chh, -cw * k / 2, -chh * k / 2, cw * k, chh * k); ctx.restore();
     if (twp[c.id] != null) ctx.restore();
+    if (c.cover) coverRect(c.cover);
     ctx.filter = "none"; ctx.globalAlpha = 1;
   }
   for (const c of S.clips.filter(c => c.track === "t" && active(c, t))) {
@@ -412,6 +431,17 @@ function renderProps(light) {
       h += `<label class="chk"><input type="checkbox" id="p_sharp" ${c.vSharp ? "checked" : ""}> <span>${t("vSharp")}</span></label>`;
       h += `<label class="chk"><input type="checkbox" id="p_autoV" ${c.vAuto ? "checked" : ""}> <span>${t("vAuto")}</span></label>`;
       h += `<label class="chk"><input type="checkbox" id="p_denoise" ${c.vDenoise ? "checked" : ""}> <span>${t("vDenoise")}</span></label>`;
+      h += `<div class="ptitle">${t("coverT")}</div>`;
+      h += `<button id="p_coverPick">${t(c.cover ? "coverRe" : "coverPick")}</button>`;
+      if (c.cover) {
+        h += row(t("coverMode"), `<select id="p_coverMode"><option value="blur" ${c.cover.mode !== "pix" ? "selected" : ""}>${t("blur")}</option><option value="pix" ${c.cover.mode === "pix" ? "selected" : ""}>${t("pix")}</option></select>`);
+        h += `<button id="p_coverDel">${t("coverDel")}</button>`;
+      }
+      h += `<div class="ptitle">${t("cropT")}</div>`;
+      h += row(t("cropL"), `<input id="p_cropL" type="range" min="0" max="40" step="1" value="${Math.round((c.cropL || 0) * 100)}">`);
+      h += row(t("cropR"), `<input id="p_cropR" type="range" min="0" max="40" step="1" value="${Math.round((c.cropR || 0) * 100)}">`);
+      h += row(t("cropT2"), `<input id="p_cropT2" type="range" min="0" max="40" step="1" value="${Math.round((c.cropT || 0) * 100)}">`);
+      h += row(t("cropB"), `<input id="p_cropB" type="range" min="0" max="40" step="1" value="${Math.round((c.cropB || 0) * 100)}">`);
       const nx = nextOnTrack(c);
       if (nx && nx.start < c.start + c.dur + 0.25) {
         const tr = c.tr || { t: "none", d: 1 };
@@ -438,8 +468,51 @@ function renderProps(light) {
   const cb = (i, f) => { const el = $("#" + i); if (el) el.addEventListener("change", () => { f(el.checked); render(S.t); renderTimeline(); }); };
   cb("p_sharp", v => c.vSharp = v); cb("p_autoV", v => c.vAuto = v); cb("p_denoise", v => c.vDenoise = v);
   cb("p_aNR", v => { c.aNR = v; if (els[c.id]) wireA(c, els[c.id]); });
+  on("p_cropL", v => c.cropL = +v / 100); on("p_cropR", v => c.cropR = +v / 100); on("p_cropT2", v => c.cropT = +v / 100); on("p_cropB", v => c.cropB = +v / 100);
+  on("p_coverMode", v => { if (c.cover) c.cover.mode = v; }, "change");
+  const pk = $("#p_coverPick"); if (pk) pk.onclick = () => startCoverPick(c);
+  const pd2 = $("#p_coverDel"); if (pd2) pd2.onclick = () => { delete c.cover; changed(); renderProps(); };
   const nb = $("#p_norm"); if (nb) nb.onclick = () => normClip(c);
   $("#p_gaps").onclick = closeGaps;
+}
+// Drag a rectangle on the preview to pick the area to cover. Tiny drags cancel.
+let coverPick = null;
+function startCoverPick(c) {
+  coverPick = c.id;
+  const ov = $("#coverSel"), r = cv.getBoundingClientRect(), sr = $("#stage").getBoundingClientRect();
+  ov.hidden = false;
+  ov.style.left = (r.left - sr.left) + "px"; ov.style.top = (r.top - sr.top) + "px";
+  ov.style.width = r.width + "px"; ov.style.height = r.height + "px";
+  document.body.classList.remove("showProps");
+  say(t("coverTip"));
+}
+{
+  const ov = () => $("#coverSel"), box = () => $("#coverBox");
+  let sx = 0, sy = 0, live = false;
+  document.addEventListener("pointerdown", ev => {
+    if (ev.target !== ov()) return;
+    const r = ov().getBoundingClientRect();
+    sx = ev.clientX - r.left; sy = ev.clientY - r.top; live = true;
+    box().style.display = "block"; box().style.left = sx + "px"; box().style.top = sy + "px"; box().style.width = "0"; box().style.height = "0";
+    ev.preventDefault();
+  });
+  document.addEventListener("pointermove", ev => {
+    if (!live) return;
+    const r = ov().getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    box().style.left = Math.min(sx, mx) + "px"; box().style.top = Math.min(sy, my) + "px";
+    box().style.width = Math.abs(mx - sx) + "px"; box().style.height = Math.abs(my - sy) + "px";
+  });
+  document.addEventListener("pointerup", ev => {
+    if (!live) return; live = false;
+    const o = ov(), r = o.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    o.hidden = true; box().style.display = "none";
+    const c = clipById(coverPick); coverPick = null;
+    if (!c) return;
+    const x = Math.min(sx, mx) / r.width, y = Math.min(sy, my) / r.height, w = Math.abs(mx - sx) / r.width, h = Math.abs(my - sy) / r.height;
+    if (w < 0.02 || h < 0.02) return;
+    c.cover = { x: Math.max(0, x), y: Math.max(0, y), w: Math.min(1 - Math.max(0, x), w), h: Math.min(1 - Math.max(0, y), h), mode: (c.cover && c.cover.mode) || "blur" };
+    changed(); renderProps();
+  });
 }
 var e; // legacy scratch used in volume label
 const say = s => { const m = $("#exportMsg"); m.hidden = false; m.textContent = s; };
