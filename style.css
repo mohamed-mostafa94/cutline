@@ -21,7 +21,7 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 #stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;min-width:0}
 #cv{max-width:100%;max-height:calc(100% - 50px);background:#000;border-radius:6px;box-shadow:0 4px 24px #0008;min-height:0}
 .transport{display:flex;gap:10px;align-items:center;margin-top:10px}
-#time{font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+#time{font-variant-numeric:tabular-nums;min-width:120px;text-align:center;direction:ltr;white-space:nowrap}
 #exportMsg{margin-top:6px;color:#7cc4ff}
 #timeline{height:230px;background:#101216;border-top:1px solid #2a2e38}
 #tlScroll{height:100%;overflow:auto;position:relative}
@@ -67,4 +67,7 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .asset{flex-wrap:wrap}.ovb{margin-inline-start:auto;font-size:11px;padding:2px 8px;min-height:0!important}
 #restoreBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#222732;border:1px solid #3a4050;border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:50;box-shadow:0 6px 24px #000a}
 #zoom{width:90px}
-#tlScroll{touch-action:pan-x pan-y}
+#tlScroll{touch-action:pan-x pan-y;direction:ltr}
+.tjb{position:absolute;top:2px;width:18px;height:18px;padding:0;font-size:10px;line-height:1;border-radius:50%;background:#1c1f26e0;border:1px solid #7cc4ff;color:#7cc4ff;z-index:6;min-height:0!important;cursor:pointer}
+.tjb.on{background:#7cc4ff;color:#10131a}
+.tjb:hover{background:#34455e}

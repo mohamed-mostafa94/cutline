@@ -10,15 +10,15 @@ const L = {
     start: "Start (s)", duration: "Duration (s)", speed: "Speed", volume: "Volume", filter: "Filter", brightness: "Brightness",
     text: "Text", size: "Size", color: "Color", pos: "Position", top: "Top", mid: "Middle", bottom: "Bottom", gaps: "Close gaps",
     none: "None", gray: "Black & white", sepia: "Sepia", vivid: "Vivid", cool: "Cool", warm: "Warm", blur: "Blur", fade: "Faded",
-    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline" },
+    fadeIn: "Fade in (s)", fadeOut: "Fade out (s)", save: "Save", open: "Open", mediaBtn: "Media", propsBtn: "Properties", badFile: "Not a Cutline project file", saved: "Project saved to your device", opened: "Project opened", exporting: "Exporting... keep this tab open", done: "Export finished", fastNote: "Fast export", rendering: "Rendering", noFast: "Fast export not supported here, using real-time export", newText: "New text", add: "Add to timeline", moveTip: "Click to add to the timeline", trans: "Transition", dissolve: "Dissolve", black: "Fade to black", transDur: "Transition (s)", noSupport: "MediaRecorder not supported in this browser", autoFail: "Autosave failed (browser storage full?). Use Save.", exportFail: "Export failed: " },
   ar: { import: "استيراد", addText: "+ نص", srt: "ترجمة (.srt)", export: "تصدير", media: "الملفات", drop: "اسحب الملفات هنا أو اضغط استيراد",
     split: "تقطيع", del: "حذف", props: "الخصائص", selectClip: "اختار مقطع من الخط الزمني", tV: "فيديو", tV2: "طبقة فوق", overlay: "طبقة فوق", trackSel: "الطبقة", main: "الأساسية", scale: "الحجم", posx: "المكان أفقي", posy: "المكان رأسي", opacity: "الشفافية", restore: "ترجع المشروع اللي فات؟", discard: "تجاهل", restored: "اتسترجع المشروع", zoomIn: "تكبير",  tT: "نص", tA: "صوت",
     start: "البداية (ث)", duration: "المدة (ث)", speed: "السرعة", volume: "مستوى الصوت", filter: "فلتر", brightness: "السطوع",
     text: "النص", size: "الحجم", color: "اللون", pos: "المكان", top: "فوق", mid: "في النص", bottom: "تحت", gaps: "سد الفراغات",
     none: "بدون", gray: "أبيض وأسود", sepia: "سيبيا", vivid: "زاهي", cool: "بارد", warm: "دافئ", blur: "تغبيش", fade: "باهت",
-    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني" }
+    fadeIn: "ظهور تدريجي (ث)", fadeOut: "اختفاء تدريجي (ث)", save: "حفظ", open: "فتح", mediaBtn: "الملفات", propsBtn: "الخصائص", badFile: "الملف ده مش مشروع Cutline", saved: "اتحفظ المشروع على جهازك", opened: "اتفتح المشروع", exporting: "جاري التصدير... سيب التاب مفتوح", done: "التصدير خلص", fastNote: "تصدير سريع", rendering: "جاري المعالجة", noFast: "التصدير السريع مش مدعوم هنا، هيتم التصدير بنفس مدة الفيديو", newText: "نص جديد", add: "إضافة للخط الزمني", moveTip: "اضغط للإضافة للخط الزمني", trans: "انتقال", dissolve: "تداخل", black: "اختفاء للأسود", transDur: "مدة الانتقال (ث)", noSupport: "المتصفح ده مش بيدعم تسجيل الفيديو", autoFail: "الحفظ التلقائي فشل (مساحة المتصفح مليانة؟). استخدم حفظ", exportFail: "التصدير فشل: " }
 };
-let lang = "en";
+let lang = localStorage.getItem("cutline.lang") || (/^ar/i.test(navigator.language || "") ? "ar" : "en");
 const t = k => L[lang][k] || k;
 function applyLang() {
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -117,7 +117,7 @@ function split() {
   if (!c) return;
   const d = t0 - c.start, n = { ...c, id: id(), start: t0, dur: c.dur - d };
   if (c.track !== "t") n.in = c.in + d * c.speed;
-  c.dur = d; S.clips.push(n); S.sel = n.id; changed();
+  c.dur = d; delete c.tr; S.clips.push(n); S.sel = n.id; changed();
 }
 function del() {
   if (!S.sel) return;
@@ -135,9 +135,54 @@ function maxDur(c) { const a = S.assets[c.asset]; return (!a || a.kind === "imag
 function targetTime(c, t) { return c.in + (t - c.start) * c.speed; }
 const fadeF = (c, t) => { let f = 1; if (c.fin > 0) f = Math.min(f, (t - c.start) / c.fin); if (c.fout > 0) f = Math.min(f, (c.start + c.dur - t) / c.fout); return Math.max(0, Math.min(1, f)); };
 const active = (c, t) => t >= c.start && t < c.start + c.dur;
+
+// ---------- transitions (overlap crossfade between a clip and the next one on its track) ----------
+function nextOnTrack(c) {
+  const nx = S.clips.filter(o => o !== c && o.track === c.track && o.start >= c.start + 0.05).sort((a, b) => a.start - b.start);
+  return nx[0] || null;
+}
+function transIn(c) { // window where c is the incoming clip of a transition
+  if (!isV(c)) return null;
+  const A = S.clips.filter(o => o !== c && o.track === c.track && o.tr && o.tr.t !== "none" && o.tr.d > 0 && o.start < c.start && o.start + o.dur > c.start + 0.03)
+    .sort((a, b) => b.start - a.start)[0];
+  if (!A) return null;
+  const w1 = Math.min(A.start + A.dur, c.start + A.tr.d, c.start + c.dur);
+  return w1 - c.start > 0.03 ? { A, w0: c.start, w1, type: A.tr.t } : null;
+}
+function transOut(c) { // window where c is the outgoing clip of a transition
+  if (!isV(c) || !c.tr || c.tr.t === "none" || !(c.tr.d > 0)) return null;
+  const B = nextOnTrack(c);
+  if (!B || B.start >= c.start + c.dur - 0.03) return null;
+  const w1 = Math.min(c.start + c.dur, B.start + c.tr.d, B.start + B.dur);
+  return w1 - B.start > 0.03 ? { B, w0: B.start, w1, type: c.tr.t } : null;
+}
+function transGain(c, t) { // audio multiplier during transitions
+  let m = 1;
+  const i = transIn(c);
+  if (i && t >= i.w0 && t < i.w1) { const p = (t - i.w0) / (i.w1 - i.w0); m *= i.type === "dissolve" ? p : Math.max(0, 2 * p - 1); }
+  const o = transOut(c);
+  if (o && t >= o.w0 && t < o.w1) { const p = (t - o.w0) / (o.w1 - o.w0); m *= o.type === "dissolve" ? 1 - p : 1 - Math.min(1, 2 * p); }
+  return m;
+}
+function applyTrans(c, type, d, quiet) {
+  const B = nextOnTrack(c); if (!B) return;
+  if (type === "none") { delete c.tr; renderTimeline(); if (!quiet) renderProps(); render(S.t); return; }
+  d = Math.min(d, c.dur - 0.2, B.dur - 0.2, 3);
+  if (!(d >= 0.3)) return;
+  c.tr = { t: type, d };
+  B.start = Math.max(0, c.start + c.dur - d);
+  renderTimeline(); if (!quiet) renderProps(); render(S.t);
+}
 function render(t, ov) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const vs = S.clips.filter(c => isV(c) && active(c, t)).sort((a, b) => (a.track === b.track ? a.start - b.start : a.track === "v" ? -1 : 1));
+  const tm = {}; // transition alpha multipliers
+  for (const c of vs) {
+    const tw = transIn(c); if (!tw || t < tw.w0 || t >= tw.w1) continue;
+    const p = (t - tw.w0) / (tw.w1 - tw.w0);
+    if (tw.type === "dissolve") tm[c.id] = (tm[c.id] ?? 1) * p;
+    else { tm[c.id] = (tm[c.id] ?? 1) * Math.max(0, 2 * p - 1); tm[tw.A.id] = (tm[tw.A.id] ?? 1) * (1 - Math.min(1, 2 * p)); }
+  }
   for (const c of vs) {
     const a = S.assets[c.asset]; let src = null, w, h, rot = 0;
     const fr = ov && ov[c.id];
@@ -146,7 +191,7 @@ function render(t, ov) {
     else { const e = elFor(c); if (e) { src = e.el; if (!S.playing && Math.abs(src.currentTime - targetTime(c, t)) > 0.04) src.currentTime = targetTime(c, t); w = src.videoWidth; h = src.videoHeight; } }
     if (!src || !w) continue;
     const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h, k = Math.min(cv.width / sw, cv.height / sh) * (c.scale || 1);
-    ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1);
+    ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
     ctx.filter = ((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")).trim() || "none";
     ctx.save(); ctx.translate(cv.width / 2 + (c.px || 0) / 100 * cv.width, cv.height / 2 + (c.py || 0) / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(src, -w * k / 2, -h * k / 2, w * k, h * k); ctx.restore();
@@ -168,7 +213,7 @@ function syncMedia(t) {
     const a = S.assets[c.asset]; if (!a || a.kind === "image") continue;
     if (active(c, t)) {
       const e = elFor(c), tt = targetTime(c, t);
-      e.gain.gain.value = c.vol * fadeF(c, t); e.el.playbackRate = c.speed;
+      e.gain.gain.value = c.vol * fadeF(c, t) * transGain(c, t); e.el.playbackRate = c.speed;
       if (e.el.paused) { e.el.currentTime = tt; e.el.play().catch(() => {}); }
       else if (Math.abs(e.el.currentTime - tt) > 0.3) e.el.currentTime = tt;
     } else if (els[c.id] && !els[c.id].el.paused) els[c.id].el.pause();
@@ -206,7 +251,7 @@ function renderTimeline() {
   const step = pps >= 100 ? 1 : pps >= 50 ? 2 : 5;
   for (let s = 0; s * pps < W; s += step) { const e = document.createElement("span"); e.style.left = s * pps + "px"; e.textContent = fmt(s).replace(".0", ""); ru.appendChild(e); }
   document.querySelectorAll(".track").forEach(tr => {
-    tr.style.width = W + "px"; tr.querySelectorAll(".clip").forEach(x => x.remove());
+    tr.style.width = W + "px"; tr.querySelectorAll(".clip,.tjb").forEach(x => x.remove());
     S.clips.filter(c => c.track === tr.dataset.track).forEach(c => {
       const e = document.createElement("div"); e.className = "clip " + c.track + (c.id === S.sel ? " sel" : "");
       e.style.left = c.start * pps + "px"; e.style.width = Math.max(8, c.dur * pps) + "px";
@@ -215,6 +260,25 @@ function renderTimeline() {
       if (a && a.peaks) { const w = document.createElement("canvas"); w.className = "wf"; e.appendChild(w); drawWave(c, w); }
       e.dataset.id = c.id; tr.appendChild(e);
     });
+    if (tr.dataset.track === "v" || tr.dataset.track === "v2") {
+      const cs = S.clips.filter(c => c.track === tr.dataset.track).sort((a, b) => a.start - b.start);
+      for (let i = 0; i + 1 < cs.length; i++) {
+        const A = cs[i], B = cs[i + 1], end = A.start + A.dur;
+        if (B.start < A.start + 0.05 || B.start - end > 0.25) continue;
+        const on = A.tr && A.tr.t && A.tr.t !== "none";
+        const b = document.createElement("button");
+        b.className = "tjb" + (on ? " on" : ""); b.title = t("trans"); b.textContent = on ? "◆" : "◇";
+        b.style.left = ((on ? (B.start + Math.min(end, B.start + A.tr.d)) / 2 : Math.min(end, B.start)) * pps - 9) + "px";
+        b.addEventListener("pointerdown", ev => ev.stopPropagation());
+        b.addEventListener("click", ev => {
+          ev.stopPropagation();
+          const cur = A.tr && A.tr.t !== "none" ? A.tr.t : "none";
+          applyTrans(A, cur === "none" ? "dissolve" : cur === "dissolve" ? "black" : "none", (A.tr && A.tr.d) || 1);
+          commit();
+        });
+        tr.appendChild(b);
+      }
+    }
   });
   updateHead();
 }
@@ -276,6 +340,12 @@ function renderProps(light) {
       h += row(t("scale"), `<input id="p_scale" type="range" min=".1" max="2" step=".05" value="${c.scale ?? 1}">`) + row(t("posx"), `<input id="p_px" type="range" min="-60" max="60" step="1" value="${c.px || 0}">`) + row(t("posy"), `<input id="p_py" type="range" min="-60" max="60" step="1" value="${c.py || 0}">`) + row(t("opacity"), `<input id="p_op" type="range" min="0" max="1" step=".05" value="${c.opacity ?? 1}">`);
       h += row(t("filter"), `<select id="p_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`);
       h += row(t("brightness"), `<input id="p_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
+      const nx = nextOnTrack(c);
+      if (nx && nx.start < c.start + c.dur + 0.25) {
+        const tr = c.tr || { t: "none", d: 1 };
+        h += row(t("trans"), `<select id="p_tr">${["none", "dissolve", "black"].map(x => `<option value="${x}" ${tr.t === x ? "selected" : ""}>${t(x)}</option>`).join("")}</select>`);
+        if (tr.t !== "none") h += row(t("transDur"), `<input id="p_trd" type="range" min=".3" max="3" step=".1" value="${tr.d}">`);
+      }
     }
   }
   h += row(t("fadeIn"), `<input id="p_fin" type="range" min="0" max="3" step=".1" value="${c.fin || 0}">`) + row(t("fadeOut"), `<input id="p_fout" type="range" min="0" max="3" step=".1" value="${c.fout || 0}">`);
@@ -291,6 +361,8 @@ function renderProps(light) {
   on("p_filter", v => c.filter = v, "change"); on("p_bright", v => c.bright = +v);
   on("p_track", v => { c.track = v; renderProps(); }, "change"); on("p_scale", v => c.scale = +v); on("p_px", v => c.px = +v); on("p_py", v => c.py = +v); on("p_op", v => c.opacity = +v);
   on("p_fin", v => c.fin = +v); on("p_fout", v => c.fout = +v);
+  on("p_tr", v => { applyTrans(c, v, (c.tr && c.tr.d) || 1); commit(); }, "change");
+  on("p_trd", v => applyTrans(c, c.tr.t, +v, true));
   $("#p_gaps").onclick = closeGaps;
 }
 var e; // legacy scratch used in volume label
@@ -305,7 +377,7 @@ async function doExport() {
   if (!S.clips.length) return;
   stop(); audio();
   const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-  const mime = types.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); if (!mime) { alert("MediaRecorder not supported in this browser"); return; }
+  const mime = types.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); if (!mime) { alert(t("noSupport")); return; }
   const stream = cv.captureStream(30); exportDest.stream.getAudioTracks().forEach(tk => stream.addTrack(tk));
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 }), chunks = [];
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
@@ -332,7 +404,7 @@ $("#propBody").addEventListener("change", commit);
 $("#btnUndo").onclick = () => undoTo(H.i - 1); $("#btnRedo").onclick = () => undoTo(H.i + 1);
 $("#btnPlay").onclick = () => S.playing ? stop() : play();
 $("#btnSplit").onclick = split; $("#btnDel").onclick = del; $("#btnExport").onclick = () => exportAuto();
-$("#btnLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; applyLang(); };
+$("#btnLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; localStorage.setItem("cutline.lang", lang); applyLang(); };
 $("#aspect").onchange = e => { const [w, h] = e.target.value.split("x"); cv.width = +w; cv.height = +h; render(S.t); };
 window.addEventListener("keydown", e => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -344,7 +416,7 @@ window.addEventListener("keydown", e => {
 });
 document.body.addEventListener("dragover", e => e.preventDefault());
 document.body.addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
-window.__S = S; window.__proj = { loadProject, saveAuto, setZoom, buildProjectBlob, openProjectFile }; // for tests
+window.__S = S; window.__proj = { loadProject, saveAuto, setZoom, buildProjectBlob, openProjectFile, applyTrans, transIn, transOut }; // for tests
 applyLang(); renderTimeline(); render(0);
 
 // ---------- waveform ----------
@@ -383,7 +455,7 @@ async function exportAuto() {
   stop(); const f = await pickFormat();
   if (!f) { const m = $("#exportMsg"); m.hidden = false; m.textContent = t("noFast"); return doExport(); }
   exporting = true;
-  try { await fastExport(f); } catch (e) { console.error(e); $("#exportMsg").textContent = "Export failed: " + (e.message || e); }
+  try { await fastExport(f); } catch (e) { console.error(e); $("#exportMsg").textContent = t("exportFail") + (e.message || e); }
   exporting = false;
 }
 async function mixAudio(dur) {
@@ -393,9 +465,15 @@ async function mixAudio(dur) {
     if (!a.buf) { try { a.buf = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await (await fetch(a.url)).arrayBuffer()); } catch (e) { continue; } }
     const src = oc.createBufferSource(), g = oc.createGain(), end = c.start + c.dur;
     src.buffer = a.buf; src.playbackRate.value = c.speed;
-    g.gain.setValueAtTime(c.fin > 0 ? 0 : c.vol, c.start);
-    if (c.fin > 0) g.gain.linearRampToValueAtTime(c.vol, c.start + c.fin);
-    if (c.fout > 0) { g.gain.setValueAtTime(c.vol, Math.max(c.start + (c.fin || 0), end - c.fout)); g.gain.linearRampToValueAtTime(0, end); }
+    const inc = transIn(c), out = transOut(c);
+    let lt = -1;
+    const setV = (v, tm) => { tm = Math.max(tm, lt + .001); g.gain.setValueAtTime(v, tm); lt = tm; };
+    const ramp = (v, tm) => { tm = Math.max(tm, lt + .001); g.gain.linearRampToValueAtTime(v, tm); lt = tm; };
+    setV(inc || c.fin > 0 ? 0 : c.vol, inc ? inc.w0 : c.start);
+    if (inc) { if (inc.type === "dissolve") ramp(c.vol, inc.w1); else { setV(0, (inc.w0 + inc.w1) / 2); ramp(c.vol, inc.w1); } }
+    else if (c.fin > 0) ramp(c.vol, c.start + c.fin);
+    if (out) { setV(c.vol, out.w0); if (out.type === "dissolve") ramp(0, out.w1); else ramp(0, (out.w0 + out.w1) / 2); }
+    else if (c.fout > 0) { setV(c.vol, Math.max(c.start + (c.fin || 0), end - c.fout)); ramp(0, end); }
     src.connect(g); g.connect(oc.destination); src.start(c.start, c.in, c.dur * c.speed);
   }
   return oc.startRendering();
@@ -556,7 +634,7 @@ async function saveAuto() {
     if (!S.clips.length && !Object.keys(S.assets).length) { await kv("readwrite", st => st.delete("auto")); return; }
     const P = { v: 1, clips: JSON.parse(JSON.stringify(S.clips)), size: [cv.width, cv.height], assets: Object.values(S.assets).map(a => ({ id: a.id, name: a.name, kind: a.kind, file: a.file })), saved: Date.now() };
     await kv("readwrite", st => st.put(P, "auto")); window.__autosaved = Date.now();
-  } catch (e) { if (!warned) { warned = true; const m = $("#exportMsg"); m.hidden = false; m.textContent = "Autosave failed (browser storage full?). Use Save."; } }
+  } catch (e) { if (!warned) { warned = true; const m = $("#exportMsg"); m.hidden = false; m.textContent = t("autoFail"); } }
 }
 async function offerRestore() {
   try {
