@@ -1116,10 +1116,10 @@ function renderToolBody() {
     return;
   }
   if (toolOpen === "poster") {
-    box.innerHTML = `<div class="pvw"><canvas id="q_pcv"></canvas></div>` +
+    box.innerHTML = `<div class="pwrap"><div class="pvw"><canvas id="q_pcv"></canvas></div><div class="pinfo">` +
       `<div class="btnrow"><button id="q_pSet" class="primary">${t("posterSet")}</button><button id="q_pDl">${t("posterDl")}</button>` +
       (S.poster ? `<button id="q_pClr">${t("posterClr")}</button>` : "") + `</div>` +
-      `<div class="pnote">${S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div>`;
+      `<div class="pnote">${S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div></div></div>`;
     posterPreview();
     $("#q_pSet").onclick = () => { S.poster = { t: Math.round(S.t * 1000) / 1000 }; scheduleSave(); renderToolBody(); };
     $("#q_pDl").onclick = () => savePoster();

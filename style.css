@@ -219,3 +219,18 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 #expMenu .emChk{border-top:1px solid #2a2e38;margin-top:4px;padding-top:12px}
 #expMenu .emChk small{font-weight:700}
 #expMenu .emNote{font-size:11px;color:#8a94a6;padding:2px 8px 6px;direction:ltr;text-align:start}
+/* M26: cover panel layout - preview beside the buttons on desktop, small preview on the phone */
+.pwrap{display:flex;flex-direction:column;gap:8px;align-items:center}
+.pinfo{width:100%}
+.pinfo .btnrow{margin:0 0 6px}
+.pinfo .pnote{margin:0;text-align:center}
+@media (min-width:821px){
+ .pwrap{flex-direction:row;gap:16px;align-items:center;max-width:820px;margin:0 auto}
+ .pvw{margin:0}
+ .pvw canvas{max-height:104px;max-width:200px}
+ .pinfo{text-align:start}
+ .pinfo .pnote{text-align:start}
+}
+@media (max-width:820px){
+ .pvw canvas{max-height:92px;max-width:150px}
+}
