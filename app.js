@@ -18,13 +18,21 @@ function applyLang() {
   const md = document.querySelector("meta[name=description]"); if (md) md.content = t("appDesc");
   const ls = $("#langSel"); if (ls && ls.value !== lang) ls.value = lang;
   $("#btnPQ").title = t("pqTip");
+  const bu = $("#btnUndo"), br = $("#btnRedo"); if (bu) bu.title = t("tbUndo"); if (br) br.title = t("tbRedo");
   if (window.__tbReady) buildToolBar();
   renderAssets(); renderProps();
   if (toolOpen) { $("#tpTitle").textContent = t(TOOLS.find(x => x[0] === toolOpen)[2]); renderToolBody(); }
 }
 
 // ---------- state ----------
-const S = { assets: {}, clips: [], sel: null, t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1" };
+const S = { assets: {}, clips: [], sel: null, sels: [], t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1" };
+function setSel(id, add) {
+  if (!add) S.sels = id ? [id] : [];
+  else if (S.sels.includes(id)) S.sels = S.sels.filter(x => x !== id);
+  else S.sels = [...S.sels, id];
+  S.sel = S.sels.length ? S.sels[S.sels.length - 1] : null;
+}
+function selSet() { return new Set(S.sels && S.sels.includes(S.sel) ? S.sels : (S.sel ? [S.sel] : [])); }
 let exporting = false;
 let uid = 1; const id = () => "i" + uid++;
 const FILTERS = {
@@ -191,11 +199,11 @@ function split() {
   c.dur = d; delete c.tr; S.clips.push(n); S.sel = n.id; changed();
 }
 function del() {
-  if (!S.sel) return;
-  const c = clipById(S.sel); S.clips = S.clips.filter(x => x.id !== S.sel);
-  if (c && els[c.id]) { els[c.id].el.pause(); delete els[c.id]; }
-  if (c) delete pcv[c.id];
-  S.sel = null; changed();
+  const ids = [...selSet()];
+  if (!ids.length) return;
+  S.clips = S.clips.filter(x => !ids.includes(x.id));
+  ids.forEach(id => { if (els[id]) { try { els[id].el.pause(); } catch (e) {} delete els[id]; } delete pcv[id]; });
+  S.sel = null; S.sels = []; changed();
 }
 function closeGaps() {
   ["v", "v2", "a"].forEach(tr => { let p = 0; S.clips.filter(c => c.track === tr).sort((a, b) => a.start - b.start).forEach(c => { c.start = p; p += c.dur; }); });
@@ -375,7 +383,7 @@ function renderAssets() {
 function delAsset(aid) {
   const used = S.clips.filter(c => c.asset === aid);
   if (used.length && !confirm(t("delAssetC"))) return;
-  if (used.length) { S.clips = S.clips.filter(c => c.asset !== aid); if (!clipById(S.sel)) S.sel = null; }
+  if (used.length) { S.clips = S.clips.filter(c => c.asset !== aid); if (!clipById(S.sel)) { S.sel = null; S.sels = []; } }
   const a = S.assets[aid];
   if (a) { try { URL.revokeObjectURL(a.url); } catch (e) {} a.buf = null; a.peaks = null; delete S.assets[aid]; }
   for (const k in els) if (!S.clips.some(c => c.id === k)) { try { els[k].el.pause(); } catch (e) {} delete els[k]; }
@@ -395,8 +403,9 @@ function renderTimeline() {
   for (let s = 0; s * pps < W; s += step) { const e = document.createElement("span"); e.style.left = s * pps + "px"; e.textContent = fmt(s).replace(".0", ""); ru.appendChild(e); }
   document.querySelectorAll(".track").forEach(tr => {
     tr.style.width = W + "px"; tr.querySelectorAll(".clip,.tjb").forEach(x => x.remove());
+    const sel = selSet();
     S.clips.filter(c => c.track === tr.dataset.track).forEach(c => {
-      const e = document.createElement("div"); e.className = "clip " + c.track + (c.id === S.sel ? " sel" : "");
+      const e = document.createElement("div"); e.className = "clip " + c.track + (sel.has(c.id) ? " sel" : "");
       e.style.left = c.start * pps + "px"; e.style.width = Math.max(8, c.dur * pps) + "px";
       const a = S.assets[c.asset];
       if (a && a.kind === "video" && (c.track === "v" || c.track === "v2")) {
@@ -442,7 +451,7 @@ function renderTimeline() {
       }
     }
   });
-  updateHead();
+  updateHead(); updateToolState();
 }
 // moving playhead: the strip scrolls freely, the playhead line sits at its time
 const TLX = 44; // label gutter width
@@ -492,12 +501,16 @@ let drag = null;
 $("#tlInner").addEventListener("pointerdown", ev => {
   const ce = ev.target.closest(".clip");
   if (!ce) return;
-  const c = clipById(ce.dataset.id); S.sel = c.id;
+  const c = clipById(ce.dataset.id);
+  if (selSet().has(c.id) && (ev.ctrlKey || ev.metaKey)) setSel(c.id, true); else if (!selSet().has(c.id)) setSel(c.id, false);
   let mode = ev.target.classList.contains("l") ? "l" : ev.target.classList.contains("r") ? "r" : "m";
   if (mode === "m" && ev.pointerType === "touch") mode = "maybe"; // touch: drag scrolls the strip, long-press moves the clip
   drag = { c, mode, x: ev.clientX, o: { ...c } };
   if (mode === "maybe") drag.lp = setTimeout(() => { if (drag && drag.mode === "maybe") { drag.mode = "m"; drag.moved = false; } }, 350);
-  renderTimeline(); renderProps();
+  // mark selection in place: re-rendering here would destroy the node under the finger and Chrome cancels the pointer
+  document.querySelectorAll(".clip.sel").forEach(x => x.classList.remove("sel"));
+  ce.classList.add("sel");
+  renderProps();
 });
 function snap(v, c) {
   const pts = [0, S.t]; S.clips.forEach(o => { if (o !== c) { pts.push(o.start, o.start + o.dur); } });
@@ -505,6 +518,7 @@ function snap(v, c) {
 }
 window.addEventListener("pointermove", ev => {
   if (!drag) return;
+  if (twoFinger()) return;
   if (drag.mode === "maybe") {
     if (Math.abs(ev.clientX - drag.x) > 10) { clearTimeout(drag.lp); drag.mode = "scroll"; drag.sl = S.t; }
     else return;
@@ -533,11 +547,15 @@ window.addEventListener("pointerup", ev => {
   if (tap) { if (isMob()) showTool("props"); else { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); } }
 });
 let bgScrubUntil = 0;
+const touchPts = new Map(), pinch = { on: false, d0: 0, z0: 0 };
+const twoFinger = () => touchPts.size > 1;
 $("#tlScroll").addEventListener("pointerdown", ev => {
+  if (twoFinger()) return;
   if (ev.target.closest(".clip,.tjb,button,input,select,.addrow")) return;
   const onRuler = !!ev.target.closest("#ruler");
   const x0 = ev.clientX, tA = S.t, rr = $("#ruler").getBoundingClientRect();
   const mv = e => {
+    if (twoFinger()) return; // two fingers zoom, they never scrub
     if (Math.abs(e.clientX - x0) > 4) bgScrubUntil = Date.now() + 150;
     if (onRuler) seek((e.clientX - rr.left) / S.pps); else seek(tA + (x0 - e.clientX) / S.pps); // ruler = jump, strip = drag
   };
@@ -545,9 +563,10 @@ $("#tlScroll").addEventListener("pointerdown", ev => {
   const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
   window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
 });
+
 document.querySelectorAll(".track").forEach(tr => tr.addEventListener("click", ev => {
   if (Date.now() < bgScrubUntil) return;
-  if (ev.target === tr) { S.sel = null; seek((ev.clientX - tr.getBoundingClientRect().left) / S.pps); renderTimeline(); renderProps(); }
+  if (ev.target === tr) { setSel(null, false); seek((ev.clientX - tr.getBoundingClientRect().left) / S.pps); renderTimeline(); renderProps(); }
 }));
 
 // ---------- UI: properties ----------
@@ -698,7 +717,7 @@ async function normClip(c) {
 
 const H = { stack: [JSON.stringify([])], i: 0 };
 function commit() { scheduleSave(); const j = JSON.stringify(S.clips); if (j === H.stack[H.i]) return; H.stack = H.stack.slice(0, H.i + 1); H.stack.push(j); if (H.stack.length > 100) H.stack.shift(); H.i = H.stack.length - 1; }
-function undoTo(i) { if (i < 0 || i >= H.stack.length) return; stop(); H.i = i; S.clips = JSON.parse(H.stack[i]); if (!clipById(S.sel)) S.sel = null; renderTimeline(); renderProps(); render(S.t); }
+function undoTo(i) { if (i < 0 || i >= H.stack.length) return; stop(); H.i = i; S.clips = JSON.parse(H.stack[i]); if (!clipById(S.sel)) { S.sel = null; S.sels = []; } renderTimeline(); renderProps(); render(S.t); }
 function changed() { commit(); renderTimeline(); renderProps(); render(S.t); }
 
 // ---------- export ----------
@@ -980,10 +999,10 @@ $("#btnOpen").onclick = () => $("#projFile").click();
 $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
 // ---------- mobile tool bar + docked panels ----------
 const TOOLS = [
-  ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["audio", "\u266B", "tbAudio"], ["text", "T", "text"],
-  ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"], ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"],
-  ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["props", "\u2261", "props"],
-  ["undo", "\u21B6", "tbUndo", "act"], ["redo", "\u21B7", "tbRedo", "act"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
+  ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["delete", "\u{1F5D1}", "del", "act"],
+  ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
+  ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"],
+  ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
   const bar = $("#toolBar"); if (!bar) return; bar.innerHTML = "";
@@ -993,15 +1012,19 @@ function buildToolBar() {
     b.onclick = () => toolTap(id, kind);
     bar.appendChild(b);
   }
+  updateToolState();
 }
 function toolTap(id, kind) {
   if (kind === "act") {
-    if (id === "undo") undoTo(H.i - 1);
-    else if (id === "redo") undoTo(H.i + 1);
+    if (id === "delete") { if (S.sel) del(); }
     else if (id === "export") exportAuto();
     return;
   }
   showTool(toolOpen === id ? null : id);
+}
+function updateToolState() {
+  const b = document.querySelector('#toolBar button[data-tool="delete"]');
+  if (b) b.disabled = !S.sel;
 }
 function showTool(id) {
   toolOpen = id;
@@ -1199,10 +1222,21 @@ function setZoom(v, anchorX) {
 $("#zoom").oninput = e => setZoom(+e.target.value);
 $("#btnZin").onclick = () => setZoom(S.pps * 1.4); $("#btnZout").onclick = () => setZoom(S.pps / 1.4);
 {
-  const pts = new Map(); let d0 = 0, z0 = 0;
-  const sc = $("#tlScroll"), dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  sc.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { drag = null; d0 = dist(); z0 = S.pps; } }, true);
-  sc.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2 && d0 > 0) { const [a, b] = [...pts.values()]; setZoom(z0 * dist() / d0, (a.x + b.x) / 2 - sc.getBoundingClientRect().left); } }, true);
-  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) d0 = 0; };
-  sc.addEventListener("pointerup", up, true); sc.addEventListener("pointercancel", up, true);
+  const sc = $("#tlScroll"), dist = () => { const [a, b] = [...touchPts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const track = e => { touchPts.clear(); for (const t of e.touches) touchPts.set(t.identifier, { x: t.clientX, y: t.clientY }); };
+  sc.addEventListener("touchstart", e => {
+    track(e);
+    if (touchPts.size < 2) pinch.on = false;
+    if (touchPts.size === 2) { drag = null; pinch.d0 = Math.max(1, dist()); pinch.z0 = S.pps; pinch.on = true; }
+  }, { capture: true, passive: true });
+  sc.addEventListener("touchmove", e => {
+    track(e);
+    if (!pinch.on || touchPts.size !== 2) return;
+    const [a, b] = [...touchPts.values()];
+    setZoom(pinch.z0 * dist() / pinch.d0, (a.x + b.x) / 2 - sc.getBoundingClientRect().left);
+  }, { capture: true, passive: true });
+  const end = e => { track(e); if (touchPts.size < 2) pinch.on = false; };
+  sc.addEventListener("touchend", end, { capture: true, passive: true });
+  window.addEventListener("pointerup", e => { if (e.pointerType === "touch") { touchPts.delete(e.pointerId); if (touchPts.size < 2) pinch.on = false; } }, true);
+  sc.addEventListener("touchcancel", e => { touchPts.clear(); pinch.on = false; }, { capture: true, passive: true });
 }

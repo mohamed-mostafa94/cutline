@@ -154,3 +154,9 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 #addRows .addrow{flex:1;min-height:38px;font-size:13px;background:#181b21;border:1px dashed #3a4050;color:#9fb0c8;display:flex;align-items:center;justify-content:center;gap:6px}
 #addRows .addrow:hover{background:#20252f}
 #tlScroll{touch-action:none}
+
+/* M21: header undo/redo, toolbar delete */
+#toolBar button:disabled{opacity:.35}
+
+/* M21: undo/redo beside play */
+.transport #btnUndo,.transport #btnRedo{min-width:44px;font-size:16px;line-height:1;padding:6px 10px}

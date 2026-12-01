@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cutline - video editor in your browser</title>
 <meta name="description" content="Cutline is a free video editor that runs entirely in your browser: trim, split, merge, add text and subtitles, adjust audio, apply filters and export - no uploads, no server.">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <header>
@@ -22,7 +22,7 @@
     <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
     <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
     <select id="langSel" title="Language"></select>
-    <div class="ver">Cutline v1.21</div>
+    <div class="ver">Cutline v1.22</div>
   </div>
 </header>
 <main>
@@ -32,14 +32,13 @@
     <div id="coverSel" hidden><div id="coverBox"></div></div>
     <input id="seekBar" type="range" min="0" max="1000" value="0" step="1">
     <div class="transport">
-      <button id="btnMedia" class="mob" data-i="mediaBtn">Media</button><button id="btnPlay">&#9654;</button>
+      <button id="btnMedia" class="mob" data-i="mediaBtn">Media</button><button id="btnUndo" title="Undo">&#8630;</button><button id="btnPlay">&#9654;</button><button id="btnRedo" title="Redo">&#8631;</button>
       <span id="time">0:00.0 / 0:00.0</span>
       <button id="btnSplit" data-i="split">Split</button>
       <button id="btnDel" data-i="del">Delete</button>
       <button id="btnProps" class="mob" data-i="propsBtn">Properties</button>
       <button id="btnTrMore" class="mob" title="More">&#8942;</button>
       <div id="trMore">
-        <button id="btnUndo" title="Ctrl+Z">&#8630;</button><button id="btnRedo" title="Ctrl+Shift+Z">&#8631;</button>
         <button id="btnFull" title="Full screen">&#x26F6;</button>
         <button id="btnPQ">&#9889;</button>
         <button id="btnZout">&minus;</button><input id="zoom" type="range" min="20" max="300" value="60"><button id="btnZin">+</button>
@@ -73,10 +72,10 @@
   <div id="tpBody"></div>
 </div>
 <nav id="toolBar"></nav>
-<script src="langs.js?v=21"></script>
-<script src="fix-webm-duration.js?v=21"></script>
-<script src="mp4-muxer.js?v=21"></script>
-<script src="webm-muxer.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="langs.js?v=22"></script>
+<script src="fix-webm-duration.js?v=22"></script>
+<script src="mp4-muxer.js?v=22"></script>
+<script src="webm-muxer.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
