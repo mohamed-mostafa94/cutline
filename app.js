@@ -713,19 +713,38 @@ async function loudnessLUFS(buf) {
   return ms > 0 ? -0.691 + 10 * Math.log10(ms) : -70;
 }
 // One-tap loudness normalization: measures the clip, sets its volume so it lands near -16 LUFS.
-async function normClip(c) {
-  const a = S.assets[c.asset]; if (!a || a.kind === "image") return;
+let normBusy = false;
+function toast(msg, bad) { let el = $("#coverToast"); if (!el) { el = document.createElement("div"); el.id = "coverToast"; document.body.appendChild(el); } el.textContent = msg; el.classList.toggle("bad", !!bad); el.classList.add("show"); clearTimeout(coverToast.t); coverToast.t = setTimeout(() => el.classList.remove("show"), bad ? 4500 : 3200); }
+async function normClip(c, btn) {
+  const a = S.assets[c.asset]; if (!a || a.kind === "image" || normBusy) return;
+  normBusy = true;
+  const btns = [...document.querySelectorAll("#p_norm, #q_norm")], lab = t("normBtn");
+  btns.forEach(x => { x.disabled = true; x.textContent = t("normBusy"); x.classList.add("busy"); });
+  toast(t("normBusy"));
+  await new Promise(r => setTimeout(r, 30)); // let the busy state paint before the heavy work
   try {
     if (!a.buf) {
-      if (a.file && a.file.size > MAXDECODE()) { say(t("normBig")); return; }
+      if (a.file && a.file.size > MAXDECODE()) throw new Error("big");
       a.buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(a.url)).arrayBuffer());
     }
+    if (!a.buf || !a.buf.length) throw new Error("noaudio");
     const lufs = await loudnessLUFS(a.buf);
+    if (!(lufs > -69)) throw new Error("silent");
+    const old = c.vol;
     c.vol = Math.min(3, Math.max(0.05, Math.round(Math.pow(10, (-16 - lufs) / 20) * 20) / 20));
     if (els[c.id]) els[c.id].gain.gain.value = c.vol;
+    commit();
+    toast("\u2713 " + t("normDone") + Math.round(c.vol * 100) + "% (" + Math.round(old * 100) + "% \u2192 " + Math.round(c.vol * 100) + "%)");
     say(t("normDone") + Math.round(c.vol * 100) + "%");
-    commit(); renderProps();
-  } catch (err) { console.error(err); say(t("normFail")); }
+  } catch (err) {
+    console.warn("normalize failed", err);
+    toast(t(err.message === "big" ? "normBig" : err.message === "silent" ? "normSilent" : "normFail"), true);
+    say(t("normFail"));
+  } finally {
+    normBusy = false;
+    document.querySelectorAll("#p_norm, #q_norm").forEach(x => { x.disabled = false; x.textContent = lab; x.classList.remove("busy"); });
+    renderProps(); if (toolOpen === "audio") renderToolBody(); // refresh slider + label so the change is visible
+  }
 }
 
 const H = { stack: [JSON.stringify([])], i: 0 };
