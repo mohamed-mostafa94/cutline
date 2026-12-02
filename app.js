@@ -40,8 +40,11 @@ let exporting = false;
 let uid = 1; const id = () => "i" + uid++;
 const FILTERS = {
   none: "", gray: "grayscale(1)", sepia: "sepia(.85)", vivid: "saturate(1.7) contrast(1.1)",
-  cool: "hue-rotate(-18deg) saturate(1.2)", warm: "sepia(.35) saturate(1.3) hue-rotate(-8deg)", blur: "blur(4px)", fade: "contrast(.8) brightness(1.1) saturate(.8)"
+  cool: "hue-rotate(-18deg) saturate(1.2)", warm: "sepia(.35) saturate(1.3) hue-rotate(-8deg)", blur: "blur(4px)", fade: "contrast(.8) brightness(1.1) saturate(.8)",
+  noir: "grayscale(1) contrast(1.3) brightness(.95)", vintage: "sepia(.5) contrast(.9) brightness(1.05) saturate(.9)", dramatic: "contrast(1.35) saturate(1.2) brightness(.9)",
+  sunny: "brightness(1.15) saturate(1.25) sepia(.15)", teal: "hue-rotate(25deg) saturate(1.3)", rose: "hue-rotate(-40deg) saturate(1.2) brightness(1.05)"
 };
+const adjStr = c => { let s = ""; if (c.adjC != null && c.adjC !== 100) s += ` contrast(${c.adjC / 100})`; if (c.adjS != null && c.adjS !== 100) s += ` saturate(${c.adjS / 100})`; const tp = c.adjT || 0; if (tp > 0) s += ` sepia(${(tp / 100 * .4).toFixed(3)}) hue-rotate(${(-tp / 100 * 8).toFixed(1)}deg)`; else if (tp < 0) s += ` hue-rotate(${(tp / 100 * 25).toFixed(1)}deg)`; if (c.adjH) s += ` hue-rotate(${c.adjH}deg)`; return s; };
 const total = () => S.clips.reduce((m, c) => Math.max(m, c.start + c.dur), 0);
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return m + ":" + (s % 60).toFixed(1).padStart(4, "0"); };
 const clipById = i => S.clips.find(c => c.id === i);
@@ -338,7 +341,7 @@ function render(t, ov) {
     if (cw < 2 || chh < 2) continue;
     const km = kfAt(c, t), sw = rot % 180 ? chh : cw, sh = rot % 180 ? cw : chh, k = Math.min(cv.width / sw, cv.height / sh) * km.s;
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
-    ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + (c.vAuto && !pq ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise && !pq ? " blur(0.5px)" : "")).trim() || "none";
+    ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + adjStr(c) + (c.vAuto && !pq ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise && !pq ? " blur(0.5px)" : "")).trim() || "none";
     if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
     ctx.save(); ctx.translate(cv.width / 2 + km.x / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + km.y / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(src, w * cl, h * ct, cw, chh, -cw * k / 2, -chh * k / 2, cw * k, chh * k); ctx.restore();
@@ -1102,7 +1105,7 @@ const TOOLS = [
   ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["speed", "\u23E9", "speed"], ["delete", "\u{1F5D1}", "del", "act"],
   ["start", "\u21E5", "tStart"], ["dur", "\u2194", "tDur"], ["pos", "\u271B", "tPos"], ["opacity", "\u25D0", "tOpa"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
-  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
+  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
   ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
@@ -1351,6 +1354,14 @@ function renderToolBody() {
     box.innerHTML = row(t("filter"), `<select id="q_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`) +
       row(t("brightness"), `<input id="q_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
     on2("q_filter", v => c.filter = v, "change"); on2("q_bright", v => c.bright = +v);
+    return;
+  }
+  if (toolOpen === "adj") {
+    const sl = (id, lab, mn, mx, v) => row(lab, `<input id="${id}" type="range" min="${mn}" max="${mx}" step="1" value="${v}"><span class="val" id="${id}v">${v}</span>`);
+    box.innerHTML = sl("q_aC", t("contrast"), 50, 200, c.adjC ?? 100) + sl("q_aS", t("saturation"), 0, 250, c.adjS ?? 100) + sl("q_aT", t("temperature"), -100, 100, c.adjT || 0) + sl("q_aH", t("hue"), -180, 180, c.adjH || 0) +
+      `<button id="q_aR" class="spb">${t("resetAdj")}</button>`;
+    for (const [i, k] of [["q_aC", "adjC"], ["q_aS", "adjS"], ["q_aT", "adjT"], ["q_aH", "adjH"]]) { const e = $("#" + i); e.addEventListener("input", () => { c[k] = +e.value; $("#" + i + "v").textContent = e.value; render(S.t); }); e.addEventListener("change", () => { commit(); renderTimeline(); }); }
+    $("#q_aR").onclick = () => { c.adjC = 100; c.adjS = 100; c.adjT = 0; c.adjH = 0; c.bright = 1; commit(); render(S.t); renderToolBody(); toast("\u2713 " + t("resetAdj")); };
     return;
   }
   if (toolOpen === "enh") {
