@@ -249,3 +249,22 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .mpre,.frz{display:flex;gap:6px;flex-wrap:wrap}.mpre button,.frz button{flex:1 1 70px;min-height:38px}
 .kfchips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.kfc{font-size:12px;padding:5px 10px;border-radius:14px;background:#232733;border:1px solid #2f3544;color:#e8eaee}.kfc.on{background:#1d4ed8;border-color:#3b82f6}
 .mpre button,.frz button{min-height:34px;padding:4px 6px;font-size:13px}.btnrow #q_kfAdd{min-height:34px}
+
+/* v1.35: keep the video preview visible while a tool/properties panel is open (phone) */
+@media (max-width:820px){
+ body.toolOpen #addRows{display:none}
+ body.toolOpen #timeline{min-height:0}
+ body.toolOpen .track{height:44px}
+ body.toolOpen .tjb{top:9px}
+ body.toolOpen #toolPanel{max-height:min(190px,30vh)}
+ body.toolOpen #cv{min-height:130px}
+ body.toolOpen .transport{gap:4px}
+}
+
+.spdrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.spb{padding:6px 2px;min-width:0}
+.spb.on{background:#2f7df62e;border-color:#7cc4ff;color:#7cc4ff}
+
+.nudge{display:flex;gap:6px;align-items:center;margin:6px 0}
+.nudge .nb{flex:1;min-width:0;padding:6px 2px}
+.nudge input{flex:1.6;min-width:0;text-align:center;font-size:16px;padding:8px 4px;background:#101216;border:1px solid #3a4050;border-radius:6px;color:#e8eaee}

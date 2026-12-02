@@ -528,10 +528,11 @@ function syncGutter() { // selected clip's cover + mute toggle in the label gutt
   mb.classList.toggle("muted", !on);
 }
 // drag / trim
-let drag = null;
+let drag = null, clipDownAt = 0;
 $("#tlInner").addEventListener("pointerdown", ev => {
   const ce = ev.target.closest(".clip");
   if (!ce) return;
+  clipDownAt = Date.now();
   const c = clipById(ce.dataset.id);
   if (selSet().has(c.id) && (ev.ctrlKey || ev.metaKey)) setSel(c.id, true); else if (!selSet().has(c.id)) setSel(c.id, false);
   let mode = ev.target.classList.contains("l") ? "l" : ev.target.classList.contains("r") ? "r" : "m";
@@ -575,7 +576,7 @@ window.addEventListener("pointerup", ev => {
   drag = null;
   if (dirty) commit();
   renderProps();
-  if (tap) { if (isMob()) showTool("props"); else { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); } }
+  if (tap) { if (!isMob()) { document.body.classList.add("showProps"); document.body.classList.remove("showMedia"); } else if (toolOpen) renderToolBody(); } // phones: the tap only selects; tools live in the bottom bar
 });
 let bgScrubUntil = 0;
 const touchPts = new Map(), pinch = { on: false, d0: 0, z0: 0 };
@@ -597,6 +598,7 @@ $("#tlScroll").addEventListener("pointerdown", ev => {
 
 document.querySelectorAll(".track").forEach(tr => tr.addEventListener("click", ev => {
   if (Date.now() < bgScrubUntil) return;
+  if (Date.now() - clipDownAt < 700) return; // the tap that selected a clip must not deselect it after the layout shifts under the finger
   if (ev.target === tr) { setSel(null, false); seek((ev.clientX - tr.getBoundingClientRect().left) / S.pps); renderTimeline(); renderProps(); }
 }));
 
@@ -1097,7 +1099,8 @@ $("#btnOpen").onclick = () => $("#projFile").click();
 $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
 // ---------- mobile tool bar + docked panels ----------
 const TOOLS = [
-  ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["delete", "\u{1F5D1}", "del", "act"],
+  ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["speed", "\u23E9", "speed"], ["delete", "\u{1F5D1}", "del", "act"],
+  ["start", "\u21E5", "tStart"], ["dur", "\u2194", "tDur"], ["pos", "\u271B", "tPos"], ["opacity", "\u25D0", "tOpa"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
   ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
   ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
@@ -1221,6 +1224,22 @@ function renderToolBody() {
     const pcl = $("#q_pClr"); if (pcl) pcl.onclick = () => { S.poster = null; coverImgSrc = null; scheduleSave(); renderToolBody(); };
     return;
   }
+  if (toolOpen === "start" || toolOpen === "dur") {
+    const cc = clipById(S.sel);
+    if (!cc) { box.innerHTML = `<div class="empty">${t("selectClip")}</div>`; return; }
+    const isS = toolOpen === "start", key = isS ? "start" : "dur";
+    const apply = v => {
+      if (isS) cc.start = Math.max(0, Math.round(v * 100) / 100);
+      else cc.dur = Math.max(0.1, Math.round(Math.min(v, maxDur(cc)) * 100) / 100);
+      changed(); toast("\u2713 " + t(isS ? "tStart" : "tDur") + ": " + cc[key].toFixed(2) + "s"); renderToolBody();
+    };
+    box.innerHTML = `<div class="nudge">${[-1, -0.1].map(d => `<button class="nb" data-d="${d}">${d}</button>`).join("")}<input id="q_num" type="number" step="0.1" min="0" value="${cc[key].toFixed(2)}" inputmode="decimal">${[0.1, 1].map(d => `<button class="nb" data-d="+${d}">+${d}</button>`).join("")}</div>` +
+      `<div class="btnrow"><button id="q_head">${t(isS ? "atHead" : "toHead")}</button></div>`;
+    box.querySelectorAll(".nb").forEach(b => b.onclick = () => apply(cc[key] + parseFloat(b.dataset.d)));
+    $("#q_num").onchange = e => { const v = parseFloat(e.target.value); if (isFinite(v)) apply(v); };
+    $("#q_head").onclick = () => { if (isS) apply(S.t); else if (S.t - cc.start > 0.1) apply(S.t - cc.start); else toast(t("kfOutside"), true); };
+    return;
+  }
   const c = needClip();
   if (!c) {
     box.innerHTML = `<div class="empty">${t("selectClip")}</div>` + (toolOpen === "audio" ? `<div class="btnrow"><button id="q_imp2">${t("import")}</button></div>` : "");
@@ -1228,6 +1247,16 @@ function renderToolBody() {
     return;
   }
   const a = S.assets[c.asset] || { kind: "video" };
+  if (toolOpen === "speed") {
+    if (c.track === "t" || a.kind === "image") { box.innerHTML = `<div class="empty">${t("needVideo")}</div>`; return; }
+    const sp = [.25, .5, .75, 1, 1.25, 1.5, 2, 3, 4];
+    box.innerHTML = `<div class="ptitle">${t("speed")}: ${c.speed}x</div><div class="spdrow">${sp.map(s => `<button class="spb${c.speed === s ? " on" : ""}" data-s="${s}">${s}x</button>`).join("")}</div><div class="chint">${t("spdHint")}</div>`;
+    box.querySelectorAll(".spb").forEach(b => b.onclick = () => {
+      const ns = +b.dataset.s, srcLen = c.dur * c.speed; c.speed = ns; c.dur = Math.max(0.1, Math.min(srcLen / ns, maxDur(c)));
+      changed(); toast("\u2713 " + t("spdNow") + " " + ns + "x (" + c.dur.toFixed(1) + "s)"); renderToolBody();
+    });
+    return;
+  }
   if (toolOpen === "split") {
     box.innerHTML = `<div class="btnrow"><button id="q_split">${t("split")}</button><button id="q_del">${t("del")}</button></div>` +
       row(t("start"), `<input id="q_start" type="text" value="${c.start.toFixed(2)}">`) + row(t("duration"), `<input id="q_dur" type="text" value="${c.dur.toFixed(2)}">`);
@@ -1285,6 +1314,20 @@ function renderToolBody() {
     return;
   }
   if (a.kind === "audio") { renderProps(); return; } // audio clips: visual tools fall back to full props
+  if (toolOpen === "pos") {
+    box.innerHTML = row(t("scale"), `<input id="q_scale" type="range" min=".1" max="2" step=".05" value="${c.scale ?? 1}">`) +
+      row(t("posx"), `<input id="q_px" type="range" min="-60" max="60" step="1" value="${c.px || 0}">`) +
+      row(t("posy"), `<input id="q_py" type="range" min="-60" max="60" step="1" value="${c.py || 0}">`);
+    on2("q_scale", v => c.scale = +v); on2("q_px", v => c.px = +v); on2("q_py", v => c.py = +v);
+    ["q_scale", "q_px", "q_py"].forEach(i => $("#" + i).addEventListener("change", () => commit()));
+    return;
+  }
+  if (toolOpen === "opacity") {
+    box.innerHTML = row(t("opacity") + " " + Math.round((c.opacity ?? 1) * 100) + "%", `<input id="q_op" type="range" min="0" max="1" step=".05" value="${c.opacity ?? 1}">`);
+    on2("q_op", v => { c.opacity = +v; $("#q_op").previousElementSibling.textContent = t("opacity") + " " + Math.round(c.opacity * 100) + "%"; });
+    $("#q_op").addEventListener("change", () => commit());
+    return;
+  }
   if (toolOpen === "overlay") {
     box.innerHTML = row(t("trackSel"), `<select id="q_track"><option value="v" ${c.track === "v" ? "selected" : ""}>${t("main")}</option><option value="v2" ${c.track === "v2" ? "selected" : ""}>${t("overlay")}</option></select>`) +
       row(t("scale"), `<input id="q_scale" type="range" min=".1" max="2" step=".05" value="${c.scale ?? 1}">`) +
@@ -1535,3 +1578,6 @@ $("#btnZin").onclick = () => setZoom(S.pps * 1.4); $("#btnZout").onclick = () =>
   window.addEventListener("pointerup", e => { if (e.pointerType === "touch") { touchPts.delete(e.pointerId); if (touchPts.size < 2) pinch.on = false; } }, true);
   sc.addEventListener("touchcancel", e => { touchPts.clear(); pinch.on = false; }, { capture: true, passive: true });
 }
+
+// v1.35: tell CSS when the tool panel is open so the preview keeps its space
+(() => { const p = $("#toolPanel"); if (!p) return; const f = () => document.body.classList.toggle("toolOpen", !p.hidden); f(); new MutationObserver(f).observe(p, { attributes: true, attributeFilter: ["hidden"] }); })();
