@@ -251,6 +251,19 @@ function kfAt(c, tl) {
   return b;
 }
 const fadeF = (c, t) => { let f = 1; if (c.fin > 0) f = Math.min(f, (t - c.start) / c.fin); if (c.fout > 0) f = Math.min(f, (c.start + c.dur - t) / c.fout); return Math.max(0, Math.min(1, f)); };
+const ease = p => 1 - Math.pow(1 - p, 3);
+function animFx(c, t) {
+  const r = { a: 1, dx: 0, dy: 0, s: 1 }; if (!c.aIn && !c.aOut && !c.aLoop) return r;
+  const d = Math.min(c.aDur || 0.6, c.dur / 2), tl = t - c.start;
+  if (c.aIn && c.aIn !== "none" && tl < d) { const p = ease(Math.max(0, tl / d)), q = 1 - p, k = c.aIn;
+    if (k === "fade") r.a = p; else if (k === "slideL") r.dx = -q; else if (k === "slideR") r.dx = q; else if (k === "slideU") r.dy = q; else if (k === "zoom") { r.s = 0.4 + 0.6 * p; r.a = p; } else if (k === "pop") { r.s = p < 1 ? Math.max(0, 1 + 0.25 * Math.sin(p * Math.PI) - q * 1.0) : 1; r.a = Math.min(1, p * 2); } }
+  const te = c.start + c.dur - t;
+  if (c.aOut && c.aOut !== "none" && te < d) { const p = ease(Math.max(0, te / d)), q = 1 - p, k = c.aOut;
+    if (k === "fade") r.a *= p; else if (k === "slideL") r.dx += -q; else if (k === "slideR") r.dx += q; else if (k === "slideD") r.dy += q; else if (k === "zoom") { r.s *= 1 + 0.5 * q; r.a *= p; } }
+  if (c.aLoop && c.aLoop !== "none") { const w = tl * 2 * Math.PI;
+    if (c.aLoop === "pulse") r.s *= 1 + 0.06 * Math.sin(w * 1.2); else if (c.aLoop === "shake") r.dx += 0.012 * Math.sin(w * 6); else if (c.aLoop === "float") r.dy += 0.025 * Math.sin(w * 0.8); }
+  return r;
+}
 const active = (c, t) => t >= c.start && t < c.start + c.dur;
 
 // ---------- transitions (overlap crossfade between a clip and the next one on its track) ----------
@@ -353,8 +366,8 @@ function render(t, ov) {
     const cl = c.cropL || 0, ct = c.cropT || 0, crr = c.cropR || 0, cb = c.cropB || 0;
     const cw = w * (1 - cl - crr), chh = h * (1 - ct - cb);
     if (cw < 2 || chh < 2) continue;
-    const km = kfAt(c, t), sw = rot % 180 ? chh : cw, sh = rot % 180 ? cw : chh, k = Math.min(cv.width / sw, cv.height / sh) * km.s;
-    ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
+    const km0 = kfAt(c, t), an = animFx(c, t), km = { s: km0.s * an.s, x: km0.x + an.dx * 100, y: km0.y + an.dy * 100 }, sw = rot % 180 ? chh : cw, sh = rot % 180 ? cw : chh, k = Math.min(cv.width / sw, cv.height / sh) * km.s;
+    ctx.globalAlpha = fadeF(c, t) * an.a * (c.opacity ?? 1) * (tm[c.id] ?? 1);
     ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + adjStr(c) + (c.vAuto && !pq ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise && !pq ? " blur(0.5px)" : "")).trim() || "none";
     if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
     const mk = c.mask && c.mask.t && c.mask.t !== "none" ? c.mask : null, mainCtx = ctx;
@@ -369,11 +382,12 @@ function render(t, ov) {
   for (const c of S.clips.filter(c => c.track === "t" && active(c, t))) {
     const px = Math.round(cv.height * c.size / 100); ctx.font = `700 ${px}px system-ui,"Segoe UI",Tahoma,sans-serif`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = px / 6;
-    ctx.globalAlpha = fadeF(c, t); ctx.strokeStyle = "#000"; ctx.fillStyle = c.color; ctx.direction = /[\u0600-\u06FF]/.test(c.text) ? "rtl" : "ltr";
+    const an = animFx(c, t); ctx.globalAlpha = fadeF(c, t) * an.a; ctx.strokeStyle = "#000"; ctx.fillStyle = c.color; ctx.direction = /[\u0600-\u06FF]/.test(c.text) ? "rtl" : "ltr";
     const lines = c.text.split("\n"), lh = px * 1.25;
     const y0 = c.pos === "top" ? cv.height * .1 : c.pos === "mid" ? cv.height / 2 - lh * (lines.length - 1) / 2 : cv.height * .9 - lh * (lines.length - 1);
+    ctx.save(); const ay = y0 + (lines.length - 1) * lh / 2; ctx.translate(cv.width / 2 + an.dx * cv.width, ay + an.dy * cv.height); ctx.scale(an.s, an.s); ctx.translate(-cv.width / 2, -ay);
     lines.forEach((l, i) => { ctx.strokeText(l, cv.width / 2, y0 + i * lh); ctx.fillText(l, cv.width / 2, y0 + i * lh); });
-    ctx.globalAlpha = 1;
+    ctx.restore(); ctx.globalAlpha = 1;
   }
 }
 function syncMedia(t) {
@@ -1122,7 +1136,7 @@ const TOOLS = [
   ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["speed", "\u23E9", "speed"], ["delete", "\u{1F5D1}", "del", "act"],
   ["start", "\u21E5", "tStart"], ["dur", "\u2194", "tDur"], ["pos", "\u271B", "tPos"], ["opacity", "\u25D0", "tOpa"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
-  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["mask", "\u25D0", "tMask"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
+  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["mask", "\u25D0", "tMask"], ["anim", "\u2728", "tAnim"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
   ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
@@ -1371,6 +1385,18 @@ function renderToolBody() {
     box.innerHTML = row(t("filter"), `<select id="q_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`) +
       row(t("brightness"), `<input id="q_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
     on2("q_filter", v => c.filter = v, "change"); on2("q_bright", v => c.bright = +v);
+    return;
+  }
+  if (toolOpen === "anim") {
+    const INS = [["none", "none"], ["fade", "aFade"], ["slideL", "aSlideL"], ["slideR", "aSlideR"], ["slideU", "aSlideU"], ["zoom", "aZoom"], ["pop", "aPop"]],
+      OUTS = [["none", "none"], ["fade", "aFade"], ["slideL", "aSlideL"], ["slideR", "aSlideR"], ["slideD", "aSlideD"], ["zoom", "aZoom"]],
+      LOOPS = [["none", "none"], ["pulse", "aPulse"], ["shake", "aShake"], ["float", "aFloat"]];
+    const grp = (key, title, L) => `<div class="ptitle">${t(title)}</div><div class="spdrow">` + L.map(([v, l]) => `<button class="spb${(c[key] || "none") === v ? " on" : ""}" data-k="${key}" data-v="${v}">${t(l)}</button>`).join("") + `</div>`;
+    box.innerHTML = grp("aIn", "aInT", INS) + grp("aOut", "aOutT", OUTS) + grp("aLoop", "aLoopT", LOOPS) +
+      row(t("tDur"), `<input id="q_aD" type="range" min="2" max="20" step="1" value="${Math.round((c.aDur || 0.6) * 10)}"><span class="val" id="q_aDv">${(c.aDur || 0.6).toFixed(1)}s</span>`);
+    box.querySelectorAll(".spb").forEach(b => b.onclick = () => { c[b.dataset.k] = b.dataset.v; commit(); renderToolBody(); toast("\u2713 " + b.textContent); S.t = Math.max(c.start, Math.min(S.t, c.start + c.dur)); if (b.dataset.k === "aIn") S.t = c.start + 0.15; else if (b.dataset.k === "aOut") S.t = c.start + c.dur - 0.15; tlGo && tlGo(S.t); render(S.t); if (typeof updateHead === "function") updateHead(); });
+    $("#q_aD").addEventListener("input", e => { c.aDur = +e.target.value / 10; $("#q_aDv").textContent = c.aDur.toFixed(1) + "s"; render(S.t); });
+    $("#q_aD").addEventListener("change", () => commit());
     return;
   }
   if (toolOpen === "mask") {
