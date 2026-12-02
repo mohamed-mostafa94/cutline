@@ -10,11 +10,11 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 <header>
-  <div class="brand">&#9986; Cutline</div>
+  <button id="btnHome" class="homebtn" title="Projects">&#8962;</button><div class="brand">&#9986; Cutline</div>
   <button id="btnImport" data-i="import">Import</button>
   <button id="btnExport" class="primary" data-i="export">Export</button>
   <span class="sp"></span>
@@ -28,7 +28,7 @@
     <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
     <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
     <select id="langSel" title="Language"></select>
-    <div class="ver">Cutline v1.35</div>
+    <div class="ver">Cutline v1.36</div>
   </div>
 </header>
 <main>
@@ -69,6 +69,14 @@
     <div id="clipGutter" hidden><img alt="" draggable="false"><button id="cgMute" title="Mute">&#128266;</button></div>
   </div>
 </section>
+<div id="home" hidden>
+  <div class="homeHead"><div class="brand">&#9986; Cutline</div><span class="sp"></span><button id="homeX" class="x2">&#10005;</button></div>
+  <button id="homeNew" class="primary bigNew">&#43; <span data-i="newProj">New project</span></button>
+  <h3 data-i="homeT">Projects</h3>
+  <div id="homeEmpty" data-i="homeEmpty" hidden>No projects yet</div>
+  <div id="homeGrid"></div>
+  <div id="homeBusy" hidden>&#8987;</div>
+</div>
 <div id="expMenu" hidden></div>
 <div id="addRows">
   <button class="addrow" data-act="audio">&#43; <span data-i="addAudioRow">Add audio</span></button>
@@ -79,11 +87,11 @@
   <div id="tpBody"></div>
 </div>
 <nav id="toolBar"></nav>
-<script src="langs.js?v=35"></script>
-<script src="fix-webm-duration.js?v=35"></script>
-<script src="mp4-muxer.js?v=35"></script>
-<script src="webm-muxer.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="langs.js?v=36"></script>
+<script src="fix-webm-duration.js?v=36"></script>
+<script src="mp4-muxer.js?v=36"></script>
+<script src="webm-muxer.js?v=36"></script>
+<script src="app.js?v=36"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

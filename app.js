@@ -1529,27 +1529,75 @@ $("#btnProps").onclick = () => { if (isMob()) { showTool(toolOpen === "props" ? 
 // ---------- autosave (IndexedDB, this browser only) ----------
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("cutline", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const kv = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction("kv", mode), st = tx.objectStore("kv"), rq = fn(st); tx.oncomplete = () => { d.close(); res(rq && rq.result); }; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); };
-let saveTimer = null, warned = false;
+let saveTimer = null, warned = false, curId = null;
+const newPid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveAuto, 1500); }
+function makeThumb() {
+  try { const c = document.createElement("canvas"); c.width = 160; c.height = Math.max(40, Math.round(160 * cv.height / cv.width)); c.getContext("2d").drawImage(cv, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.6); } catch (e) { return null; }
+}
 async function saveAuto() {
+  clearTimeout(saveTimer);
   try {
-    if (!S.clips.length && !Object.keys(S.assets).length) { await kv("readwrite", st => st.delete("auto")); return; }
-    const P = { v: 1, clips: JSON.parse(JSON.stringify(S.clips)), size: [cv.width, cv.height], assets: Object.values(S.assets).map(a => ({ id: a.id, name: a.name, kind: a.kind, file: a.file })), saved: Date.now() };
-    await kv("readwrite", st => st.put(P, "auto")); window.__autosaved = Date.now();
+    if (!S.clips.length && !Object.keys(S.assets).length) { if (curId) { await kv("readwrite", st => st.delete("proj:" + curId)); const ix = (await kv("readonly", st => st.get("index"))) || []; await kv("readwrite", st => st.put(ix.filter(x => x.id !== curId), "index")); } return; }
+    if (!curId) curId = newPid();
+    const ix = (await kv("readonly", st => st.get("index"))) || [], old = ix.find(x => x.id === curId);
+    const P = { v: 1, clips: JSON.parse(JSON.stringify(S.clips)), size: [cv.width, cv.height], poster: S.poster || null, assets: Object.values(S.assets).map(a => ({ id: a.id, name: a.name, kind: a.kind, file: a.file })), saved: Date.now() };
+    const meta = { id: curId, name: old ? old.name : "", saved: P.saved, dur: total(), thumb: makeThumb() || (old && old.thumb) || null };
+    await kv("readwrite", st => st.put(P, "proj:" + curId));
+    await kv("readwrite", st => st.put(old ? ix.map(x => x.id === curId ? meta : x) : [meta, ...ix], "index"));
+    window.__autosaved = Date.now();
   } catch (e) { if (!warned) { warned = true; const m = $("#exportMsg"); m.hidden = false; m.textContent = t("autoFail"); } }
 }
-async function offerRestore() {
+async function getIndex() {
   try {
-    const P = await kv("readonly", st => st.get("auto")); if (!P || !(P.assets || []).length) return;
-    const bar = document.createElement("div"); bar.id = "restoreBar";
-    bar.innerHTML = `<span></span><button class="primary" id="rsY"></button><button id="rsN"></button>`;
-    bar.firstChild.textContent = t("restore"); $("#rsY", bar).textContent = t("open"); $("#rsN", bar).textContent = t("discard");
-    document.body.appendChild(bar);
-    $("#rsY", bar).onclick = async () => { bar.remove(); await loadProject(P, P.assets.map(a => a.file)); const m = $("#exportMsg"); m.hidden = false; m.textContent = t("restored"); };
-    $("#rsN", bar).onclick = async () => { bar.remove(); await kv("readwrite", st => st.delete("auto")); };
-  } catch (e) { /* storage unavailable */ }
+    let ix = await kv("readonly", st => st.get("index"));
+    if (!ix) { // migrate the old single autosave slot
+      ix = [];
+      const P = await kv("readonly", st => st.get("auto"));
+      if (P && (P.assets || []).length) { const id = newPid(); await kv("readwrite", st => st.put(P, "proj:" + id)); ix = [{ id, name: "", saved: P.saved || Date.now(), dur: (P.clips || []).reduce((m, c) => Math.max(m, c.start + c.dur), 0), thumb: null }]; }
+      await kv("readwrite", st => st.put(ix, "index")); await kv("readwrite", st => st.delete("auto"));
+    }
+    return ix;
+  } catch (e) { return []; }
 }
-offerRestore();
+const fmtDur = s => { s = Math.round(s || 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+async function renderHome() {
+  const ix = await getIndex(), g = $("#homeGrid"); g.innerHTML = "";
+  $("#homeEmpty").hidden = ix.length > 0;
+  ix.sort((x, y) => y.saved - x.saved).forEach(p => {
+    const c = document.createElement("div"); c.className = "pcard"; c.dataset.id = p.id;
+    const th = document.createElement("div"); th.className = "pth";
+    if (p.thumb) { const im = document.createElement("img"); im.src = p.thumb; im.alt = ""; th.appendChild(im); } else th.textContent = "\u25B6";
+    const d = document.createElement("span"); d.className = "pdur"; d.textContent = fmtDur(p.dur); th.appendChild(d);
+    const nm = document.createElement("div"); nm.className = "pname"; nm.textContent = p.name || t("untitled");
+    const dt = document.createElement("div"); dt.className = "pdate"; dt.textContent = new Date(p.saved).toLocaleString();
+    const row = document.createElement("div"); row.className = "prow";
+    const rn = document.createElement("button"); rn.className = "prn"; rn.textContent = t("renameP");
+    const dl = document.createElement("button"); dl.className = "pdl"; dl.textContent = t("del");
+    row.append(rn, dl); c.append(th, nm, dt, row); g.appendChild(c);
+    th.onclick = nm.onclick = () => openFromHome(p.id);
+    rn.onclick = e => { e.stopPropagation(); const inp = document.createElement("input"); inp.className = "pin"; inp.value = p.name || ""; inp.placeholder = t("untitled"); nm.replaceWith(inp); inp.focus(); rn.textContent = t("saveName");
+      rn.onclick = async ev => { ev.stopPropagation(); const ix2 = await getIndex(); await kv("readwrite", st => st.put(ix2.map(x => x.id === p.id ? { ...x, name: inp.value.trim().slice(0, 60) } : x), "index")); toast("\u2713 " + t("renamedP")); renderHome(); }; };
+    let armed = 0;
+    dl.onclick = async e => { e.stopPropagation(); if (!armed) { armed = 1; dl.textContent = t("delSure"); dl.classList.add("armed"); setTimeout(() => { if (armed === 1) { armed = 0; dl.textContent = t("del"); dl.classList.remove("armed"); } }, 3500); return; }
+      await kv("readwrite", st => st.delete("proj:" + p.id)); const ix2 = await getIndex(); await kv("readwrite", st => st.put(ix2.filter(x => x.id !== p.id), "index")); if (curId === p.id) curId = null; toast("\u2713 " + t("deletedP")); renderHome(); };
+  });
+}
+function showHome(on) { $("#home").hidden = !on; document.body.classList.toggle("homeOn", on); }
+async function openHome() { await saveAuto(); await renderHome(); showHome(true); }
+async function openFromHome(id) {
+  const b = $("#homeBusy"); b.hidden = false;
+  try { const P = await kv("readonly", st => st.get("proj:" + id)); if (!P) throw new Error("x"); await loadProject(P, P.assets.map(a => a.file)); curId = id; showHome(false); toast("\u2713 " + t("restored")); } catch (e) { toast(t("badFile"), true); }
+  b.hidden = true;
+}
+async function newProject() {
+  await saveAuto(); curId = null;
+  await loadProject({ clips: [], assets: [], size: [cv.width, cv.height] }, []);
+  showHome(false); toast("\u2713 " + t("newProjT"));
+}
+$("#btnHome").onclick = openHome; $("#homeNew").onclick = newProject; $("#homeX").onclick = () => showHome(false);
+window.__home = { openHome, renderHome, getIndex, newProject, curIdGet: () => curId };
+(async () => { const ix = await getIndex(); if (ix.length) { await renderHome(); showHome(true); } })();
 
 // ---------- pinch zoom + zoom buttons ----------
 function setZoom(v, anchorX) {
