@@ -1,7 +1,7 @@
 "use strict";
 // Cutline: a video editor that runs entirely in the browser. No server, no uploads.
 const $ = (s, r = document) => r.querySelector(s);
-const cv = $("#cv"), ctx = cv.getContext("2d");
+const cv = $("#cv"); let ctx = cv.getContext("2d");
 
 // ---------- i18n ----------
 const L = window.L10N;
@@ -45,6 +45,20 @@ const FILTERS = {
   sunny: "brightness(1.15) saturate(1.25) sepia(.15)", teal: "hue-rotate(25deg) saturate(1.3)", rose: "hue-rotate(-40deg) saturate(1.2) brightness(1.05)"
 };
 const adjStr = c => { let s = ""; if (c.adjC != null && c.adjC !== 100) s += ` contrast(${c.adjC / 100})`; if (c.adjS != null && c.adjS !== 100) s += ` saturate(${c.adjS / 100})`; const tp = c.adjT || 0; if (tp > 0) s += ` sepia(${(tp / 100 * .4).toFixed(3)}) hue-rotate(${(-tp / 100 * 8).toFixed(1)}deg)`; else if (tp < 0) s += ` hue-rotate(${(tp / 100 * 25).toFixed(1)}deg)`; if (c.adjH) s += ` hue-rotate(${c.adjH}deg)`; return s; };
+let maskSc = null;
+function maskPath(g, m) {
+  g.beginPath(); const r = m.s / 100 * cv.height;
+  if (m.t === "circle") g.arc(0, 0, r, 0, Math.PI * 2);
+  else if (m.t === "rect") g.rect(-r * 1.3, -r, r * 2.6, r * 2);
+  else if (m.t === "heart") { const q = r * 1.05; g.moveTo(0, q * .9); g.bezierCurveTo(-q * 1.5, -q * .1, -q * .8, -q * 1.1, 0, -q * .45); g.bezierCurveTo(q * .8, -q * 1.1, q * 1.5, -q * .1, 0, q * .9); g.closePath(); }
+  else { const B = Math.max(cv.width, cv.height) * 3; g.rect(-B, -B, B, B * 2); }
+}
+function applyMask(g, m) {
+  g.save(); g.globalCompositeOperation = m.inv ? "destination-out" : "destination-in";
+  const fe = (m.f || 0) / 100 * cv.height * 0.08; g.filter = fe > 0.5 ? `blur(${fe.toFixed(1)}px)` : "none";
+  g.translate(cv.width * (.5 + (m.x || 0) / 100), cv.height * (.5 + (m.y || 0) / 100)); g.rotate((m.r || 0) * Math.PI / 180);
+  maskPath(g, m); g.fillStyle = "#000"; g.fill(); g.restore();
+}
 const total = () => S.clips.reduce((m, c) => Math.max(m, c.start + c.dur), 0);
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return m + ":" + (s % 60).toFixed(1).padStart(4, "0"); };
 const clipById = i => S.clips.find(c => c.id === i);
@@ -343,8 +357,11 @@ function render(t, ov) {
     ctx.globalAlpha = fadeF(c, t) * (c.opacity ?? 1) * (tm[c.id] ?? 1);
     ctx.filter = (((FILTERS[c.filter] || "") + (c.bright !== 1 ? ` brightness(${c.bright})` : "")) + adjStr(c) + (c.vAuto && !pq ? " contrast(1.12) saturate(1.18) brightness(1.02)" : "") + (c.vDenoise && !pq ? " blur(0.5px)" : "")).trim() || "none";
     if (twp[c.id] != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width * twp[c.id], cv.height); ctx.clip(); }
+    const mk = c.mask && c.mask.t && c.mask.t !== "none" ? c.mask : null, mainCtx = ctx;
+    if (mk) { if (!maskSc) maskSc = document.createElement("canvas"); if (maskSc.width !== cv.width || maskSc.height !== cv.height) { maskSc.width = cv.width; maskSc.height = cv.height; } ctx = maskSc.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, cv.width, cv.height); ctx.filter = mainCtx.filter; }
     ctx.save(); ctx.translate(cv.width / 2 + km.x / 100 * cv.width + (tsh[c.id] || 0) * cv.width, cv.height / 2 + km.y / 100 * cv.height); ctx.rotate(rot * Math.PI / 180);
     ctx.drawImage(src, w * cl, h * ct, cw, chh, -cw * k / 2, -chh * k / 2, cw * k, chh * k); ctx.restore();
+    if (mk) { ctx.filter = "none"; applyMask(ctx, mk); ctx = mainCtx; const f0 = ctx.filter; ctx.filter = "none"; ctx.drawImage(maskSc, 0, 0); ctx.filter = f0; }
     if (twp[c.id] != null) ctx.restore();
     if (c.cover) coverRect(c.cover);
     ctx.filter = "none"; ctx.globalAlpha = 1;
@@ -1105,7 +1122,7 @@ const TOOLS = [
   ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["speed", "\u23E9", "speed"], ["delete", "\u{1F5D1}", "del", "act"],
   ["start", "\u21E5", "tStart"], ["dur", "\u2194", "tDur"], ["pos", "\u271B", "tPos"], ["opacity", "\u25D0", "tOpa"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
-  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
+  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["mask", "\u25D0", "tMask"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
   ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
@@ -1354,6 +1371,18 @@ function renderToolBody() {
     box.innerHTML = row(t("filter"), `<select id="q_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`) +
       row(t("brightness"), `<input id="q_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
     on2("q_filter", v => c.filter = v, "change"); on2("q_bright", v => c.bright = +v);
+    return;
+  }
+  if (toolOpen === "mask") {
+    const m = c.mask || { t: "none", x: 0, y: 0, s: 30, r: 0, f: 0, inv: false }, shapes = [["none", "none"], ["circle", "mCircle"], ["rect", "mRect"], ["heart", "mHeart"], ["line", "mLine"]];
+    const sl = (id, lab, mn, mx, v) => row(lab, `<input id="${id}" type="range" min="${mn}" max="${mx}" step="1" value="${v}"><span class="val" id="${id}v">${v}</span>`);
+    box.innerHTML = `<div class="spdrow">` + shapes.map(([v, l]) => `<button class="spb${m.t === v ? " on" : ""}" data-m="${v}">${t(l)}</button>`).join("") + `</div>` +
+      sl("q_mX", "X", -50, 50, m.x) + sl("q_mY", "Y", -50, 50, m.y) + sl("q_mS", t("mSize"), 5, 100, m.s) + sl("q_mR", t("mAngle"), 0, 360, m.r) + sl("q_mF", t("mFeather"), 0, 100, m.f) +
+      `<label class="chk"><input type="checkbox" id="q_mI" ${m.inv ? "checked" : ""}> <span>${t("mInvert")}</span></label>`;
+    const set = () => { c.mask = m; render(S.t); };
+    box.querySelectorAll(".spb").forEach(b => b.onclick = () => { m.t = b.dataset.m; set(); commit(); renderTimeline(); renderToolBody(); toast("\u2713 " + t(shapes.find(s => s[0] === m.t)[1])); });
+    for (const [i, k] of [["q_mX", "x"], ["q_mY", "y"], ["q_mS", "s"], ["q_mR", "r"], ["q_mF", "f"]]) { const e = $("#" + i); e.addEventListener("input", () => { m[k] = +e.value; $("#" + i + "v").textContent = e.value; if (m.t === "none") m.t = "circle"; set(); }); e.addEventListener("change", () => { commit(); renderToolBody(); }); }
+    $("#q_mI").addEventListener("change", e => { m.inv = e.target.checked; set(); commit(); });
     return;
   }
   if (toolOpen === "adj") {
