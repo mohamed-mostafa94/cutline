@@ -1136,7 +1136,7 @@ const TOOLS = [
   ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["speed", "\u23E9", "speed"], ["delete", "\u{1F5D1}", "del", "act"],
   ["start", "\u21E5", "tStart"], ["dur", "\u2194", "tDur"], ["pos", "\u271B", "tPos"], ["opacity", "\u25D0", "tOpa"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
-  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["mask", "\u25D0", "tMask"], ["anim", "\u2728", "tAnim"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
+  ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["mask", "\u25D0", "tMask"], ["anim", "\u2728", "tAnim"], ["cap", "\u{1F4AC}", "tCap"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
   ["aspect", "\u25AD", "aspectT"], ["props", "\u2261", "props"], ["view", "\u26F6", "tbView"], ["export", "\u2912", "export", "act"]
 ];
 function buildToolBar() {
@@ -1230,6 +1230,47 @@ async function extractAudio(c) {
     commit(); renderTimeline(); render(S.t); toast("\u2713 " + t("exDone"));
   } catch (e) { toast(t("exNoAudio"), true); }
   exBusy = false; if (toolOpen === "audio") renderToolBody();
+}
+
+// ---------- auto captions (experiment): speech to text on the device, using Whisper via transformers.js (Apache-2.0) ----------
+const CAP_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
+const CAP_MODELS = { fast: "onnx-community/whisper-tiny", better: "onnx-community/whisper-base", best: "onnx-community/whisper-small" };
+const CAP_LANGS = [["auto", ""], ["ar", "arabic"], ["en", "english"], ["fr", "french"], ["de", "german"], ["es", "spanish"], ["pt", "portuguese"], ["hi", "hindi"], ["ru", "russian"], ["tr", "turkish"], ["id", "indonesian"], ["ur", "urdu"]];
+const CAP_NAMES = { auto: null, ar: "\u0627\u0644\u0639\u0631\u0628\u064A\u0629", en: "English", fr: "Fran\u00E7ais", de: "Deutsch", es: "Espa\u00F1ol", pt: "Portugu\u00EAs", hi: "\u0939\u093F\u0928\u094D\u0926\u0940", ru: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439", tr: "T\u00FCrk\u00E7e", id: "Indonesia", ur: "\u0627\u0631\u062F\u0648" };
+let capLib = null, capPipes = {}, capBusy = false, capPrefs = { q: lang === "ar" || lang === "ur" ? "best" : "better", l: CAP_LANGS.some(x => x[0] === lang) ? lang : "auto" };
+async function capAudio(c) {
+  const a = S.assets[c.asset], AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); let buf;
+  try { buf = await ac.decodeAudioData(await a.file.arrayBuffer()); } finally { try { ac.close(); } catch (e) {} }
+  const sp = c.speed || 1, from = c.in || 0, len = Math.min(c.dur * sp, buf.duration - from), sr = 16000, n = Math.max(1, Math.floor(len * sr));
+  const oc = new OfflineAudioContext(1, n, sr), src = oc.createBufferSource(); src.buffer = buf; src.connect(oc.destination); src.start(0, from, len);
+  const out = await oc.startRendering(); return out.getChannelData(0);
+}
+async function runCaptions(c) {
+  if (capBusy) return; const a = S.assets[c.asset]; if (!a || a.kind === "image") return;
+  if (a.file.size > 200e6) { toast(t("exTooBig"), true); return; }
+  capBusy = true; const st = $("#q_capSt"), btn = $("#q_capGo"); if (btn) btn.disabled = true;
+  const say2 = m => { const e = $("#q_capSt"); if (e) e.textContent = m; };
+  try {
+    stop(); say2(t("capLoad")); toast(t("capLoad"));
+    if (!capLib) capLib = await import(CAP_LIB);
+    const key = capPrefs.q;
+    if (!capPipes[key]) {
+      const files = {};
+      capPipes[key] = await capLib.pipeline("automatic-speech-recognition", CAP_MODELS[key], { dtype: "q8", device: "wasm", progress_callback: p => { if (p.status === "progress" && p.file) { files[p.file] = p.progress; const v = Object.values(files); say2(t("capLoad") + " " + Math.round(v.reduce((x, y) => x + y, 0) / v.length) + "%"); } } });
+    }
+    say2(t("capRun")); toast(t("capRun")); await new Promise(r => setTimeout(r, 30));
+    const audio = await capAudio(c), lang = (CAP_LANGS.find(x => x[0] === capPrefs.l) || [])[1] || null;
+    const res = await capPipes[key](audio, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, ...(lang ? { language: lang, task: "transcribe" } : {}) });
+    const ch = (res.chunks || []).filter(x => x.text && x.text.trim()); const sp = c.speed || 1; let n = 0;
+    ch.forEach((x, i) => {
+      const s0 = x.timestamp[0] || 0, nextS = ch[i + 1] ? ch[i + 1].timestamp[0] : null; let e0 = x.timestamp[1]; if (e0 == null || e0 <= s0) e0 = s0 + 2; if (nextS != null && nextS > s0) e0 = Math.min(e0, nextS);
+      const start = c.start + s0 / sp, dur = Math.max(0.5, (e0 - s0) / sp); addText(x.text.trim(), start, dur, "bottom"); n++;
+    });
+    if (!n) { say2(t("capNone")); toast(t("capNone"), true); }
+    else { S.sel = c.id; commit(); renderTimeline(); render(S.t); say2(t("capDone") + n); toast("\u2713 " + t("capDone") + n); }
+    window.__capResult = { n, text: ch.map(x => x.text.trim()), chunks: ch };
+  } catch (e) { console.error(e); window.__capResult = { error: String(e) }; say2(t("capFail")); toast(t("capFail"), true); }
+  capBusy = false; const b2 = $("#q_capGo"); if (b2) b2.disabled = false;
 }
 function needClip() { const c = clipById(S.sel); return c && c.track !== "t" ? c : null; }
 let motionClip = null, motionSel = 0;
@@ -1440,6 +1481,15 @@ function renderToolBody() {
     box.innerHTML = row(t("filter"), `<select id="q_filter">${Object.keys(FILTERS).map(f => `<option value="${f}" ${c.filter === f ? "selected" : ""}>${t(f)}</option>`).join("")}</select>`) +
       row(t("brightness"), `<input id="q_bright" type="range" min=".4" max="1.8" step=".05" value="${c.bright}">`);
     on2("q_filter", v => c.filter = v, "change"); on2("q_bright", v => c.bright = +v);
+    return;
+  }
+  if (toolOpen === "cap") {
+    if (a.kind === "image") { box.innerHTML = `<div class="empty">${t("selectClip")}</div>`; return; }
+    box.innerHTML = `<div class="chint">${t("capNote")}</div>` +
+      row(t("capLang"), `<select id="q_capL">` + CAP_LANGS.map(([k]) => `<option value="${k}" ${capPrefs.l === k ? "selected" : ""}>${k === "auto" ? t("capAuto") : CAP_NAMES[k]}</option>`).join("") + `</select>`) +
+      row(t("capQ"), `<select id="q_capQ"><option value="fast" ${capPrefs.q === "fast" ? "selected" : ""}>${t("capFast")}</option><option value="better" ${capPrefs.q === "better" ? "selected" : ""}>${t("capBetter")}</option><option value="best" ${capPrefs.q === "best" ? "selected" : ""}>${t("capBest")}</option></select>`) +
+      `<div class="btnrow"><button id="q_capGo" class="primary">${t("capGen")}</button></div><div id="q_capSt" class="chint">${capBusy ? t("capRun") : ""}</div>`;
+    $("#q_capL").onchange = e => capPrefs.l = e.target.value; $("#q_capQ").onchange = e => capPrefs.q = e.target.value; $("#q_capGo").onclick = () => runCaptions(c);
     return;
   }
   if (toolOpen === "anim") {
