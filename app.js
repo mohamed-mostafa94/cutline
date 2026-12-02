@@ -1178,6 +1178,59 @@ function showTool(id) {
   renderToolBody();
 }
 const on2 = (i, f, ev = "input") => { const e = $("#" + i); if (e) e.addEventListener(ev, () => { f(e.value); render(S.t); renderTimeline(); }); };
+
+// ---------- voiceover + extract audio ----------
+let voRec = null, voTick = null;
+const voHtml = () => `<div class="btnrow"><button id="q_vo" class="${voRec ? "rec" : ""}">${voRec ? "\u23F9 " + t("voStop") + " " + fmtDur((Date.now() - voRec.t0) / 1000) : "\u23FA " + t("voRec")}</button></div>`;
+function bindVo() {
+  const b = $("#q_vo"); if (!b) return; b.onclick = toggleVO;
+  clearInterval(voTick); if (voRec) voTick = setInterval(() => { const e = $("#q_vo"); if (!e || !voRec) { clearInterval(voTick); return; } e.textContent = "\u23F9 " + t("voStop") + " " + fmtDur((Date.now() - voRec.t0) / 1000); }, 500);
+}
+async function toggleVO() {
+  if (voRec) { voRec.mr.stop(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t("voNoMic"), true); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast(t("voDenied"), true); return; }
+  stop();
+  const mt = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(x => MediaRecorder.isTypeSupported(x)) || "", chunks = [];
+  const mr = new MediaRecorder(stream, mt ? { mimeType: mt } : {}); const st = S.t;
+  voRec = { mr, t0: Date.now() };
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = async () => {
+    stream.getTracks().forEach(x => x.stop()); const el = (Date.now() - voRec.t0) / 1000; voRec = null; clearInterval(voTick);
+    const type = (mr.mimeType || mt || "audio/webm").split(";")[0], ext = type.includes("mp4") ? "m4a" : "webm";
+    if (!chunks.length || el < 0.3) { toast(t("voDenied"), true); if (toolOpen === "audio") renderToolBody(); return; }
+    const f = new File([new Blob(chunks, { type })], "voice-" + Date.now().toString(36) + "." + ext, { type });
+    const before = new Set(Object.keys(S.assets)); await addFiles([f]);
+    const aid = Object.keys(S.assets).find(k => !before.has(k)); if (!aid) { toast(t("badFile"), true); return; }
+    S.assets[aid].dur = el; addToTimeline(aid); const c = clipById(S.sel); c.start = st; c.dur = el; commit(); renderTimeline(); render(S.t);
+    toast("\u2713 " + t("voAdded") + " (" + fmtDur(el) + ")"); if (toolOpen === "audio") renderToolBody();
+  };
+  mr.start(); toast("\u23FA " + t("voRec")); if (toolOpen === "audio") renderToolBody();
+}
+function wavFile(buf, from, secs, name) {
+  const ch = Math.min(2, buf.numberOfChannels), sr = buf.sampleRate, n = Math.max(1, Math.min(buf.length - Math.floor(from * sr), Math.floor(secs * sr))), o0 = Math.floor(from * sr);
+  const ab = new ArrayBuffer(44 + n * ch * 2), v = new DataView(ab), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * ch * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, sr, true); v.setUint32(28, sr * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * ch * 2, true);
+  const d = []; for (let k = 0; k < ch; k++) d.push(buf.getChannelData(k)); let p = 44;
+  for (let i = 0; i < n; i++) for (let k = 0; k < ch; k++) { const s = Math.max(-1, Math.min(1, d[k][o0 + i] || 0)); v.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7fff, true); p += 2; }
+  return new File([ab], name, { type: "audio/wav" });
+}
+let exBusy = false;
+async function extractAudio(c) {
+  if (exBusy) return; const a = S.assets[c.asset]; if (!a || a.kind !== "video") return;
+  if (a.file.size > 200e6) { toast(t("exTooBig"), true); return; }
+  exBusy = true; const btn = $("#q_ex"); if (btn) btn.disabled = true; toast(t("exWork"));
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); let buf;
+    try { buf = await ac.decodeAudioData(await a.file.arrayBuffer()); } finally { try { ac.close(); } catch (e) {} }
+    const sp = c.speed || 1, f = wavFile(buf, c.in || 0, c.dur * sp, a.name.replace(/\.[^.]+$/, "") + "-audio-" + Date.now().toString(36) + ".wav");
+    const before = new Set(Object.keys(S.assets)); await addFiles([f]);
+    const aid = Object.keys(S.assets).find(k => !before.has(k)); if (!aid) throw new Error("add");
+    addToTimeline(aid); const n = clipById(S.sel); n.start = c.start; n.dur = c.dur; n.speed = sp; c.prevVol = c.vol || 1; c.vol = 0;
+    commit(); renderTimeline(); render(S.t); toast("\u2713 " + t("exDone"));
+  } catch (e) { toast(t("exNoAudio"), true); }
+  exBusy = false; if (toolOpen === "audio") renderToolBody();
+}
 function needClip() { const c = clipById(S.sel); return c && c.track !== "t" ? c : null; }
 let motionClip = null, motionSel = 0;
 // Freeze frame: split at the playhead and drop a still of that exact frame in, rippling the rest of the track
@@ -1276,8 +1329,8 @@ function renderToolBody() {
   }
   const c = needClip();
   if (!c) {
-    box.innerHTML = `<div class="empty">${t("selectClip")}</div>` + (toolOpen === "audio" ? `<div class="btnrow"><button id="q_imp2">${t("import")}</button></div>` : "");
-    const q = $("#q_imp2"); if (q) q.onclick = () => $("#file").click();
+    box.innerHTML = `<div class="empty">${t("selectClip")}</div>` + (toolOpen === "audio" ? `<div class="btnrow"><button id="q_imp2">${t("import")}</button></div>` + voHtml() : "");
+    const q = $("#q_imp2"); if (q) q.onclick = () => $("#file").click(); bindVo();
     return;
   }
   const a = S.assets[c.asset] || { kind: "video" };
@@ -1304,7 +1357,9 @@ function renderToolBody() {
     if (a.kind === "image") { box.innerHTML = `<div class="empty">${t("selectClip")}</div>`; return; }
     box.innerHTML = row(t("volume") + " " + Math.round(c.vol * 100) + "%", `<input id="q_vol" type="range" min="0" max="3" step=".05" value="${c.vol}">`) +
       `<label class="chk"><input type="checkbox" id="q_aNR" ${c.aNR ? "checked" : ""}> <span>${t("aNR")}</span></label>` +
-      `<button id="q_norm">${t("normBtn")}</button>`;
+      row(t("fadeIn"), `<input id="q_fin" type="range" min="0" max="3" step=".1" value="${c.fin || 0}">`) + row(t("fadeOut"), `<input id="q_fout" type="range" min="0" max="3" step=".1" value="${c.fout || 0}">`) +
+      `<button id="q_norm">${t("normBtn")}</button>` + (a.kind === "video" ? `<div class="btnrow"><button id="q_ex">${t("exBtn")}</button></div>` : "") + voHtml();
+    on2("q_fin", v => c.fin = +v); on2("q_fout", v => c.fout = +v); bindVo(); const ex = $("#q_ex"); if (ex) ex.onclick = () => extractAudio(c);
     on2("q_vol", v => { c.vol = +v; if (els[c.id]) els[c.id].gain.gain.value = c.vol; const e = $("#q_vol"); e.previousElementSibling.textContent = t("volume") + " " + Math.round(c.vol * 100) + "%"; });
     const anr = $("#q_aNR"); anr.addEventListener("change", () => { c.aNR = anr.checked; if (els[c.id]) wireA(c, els[c.id]); render(S.t); });
     $("#q_norm").onclick = () => normClip(c);
