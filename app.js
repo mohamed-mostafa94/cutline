@@ -1755,7 +1755,7 @@ async function renderHome() {
     if (p.thumb) { const im = document.createElement("img"); im.src = p.thumb; im.alt = ""; th.appendChild(im); } else th.textContent = "\u25B6";
     const d = document.createElement("span"); d.className = "pdur"; d.textContent = fmtDur(p.dur); th.appendChild(d);
     const nm = document.createElement("div"); nm.className = "pname"; nm.textContent = p.name || t("untitled");
-    const dt = document.createElement("div"); dt.className = "pdate"; dt.textContent = new Date(p.saved).toLocaleString();
+    const dt = document.createElement("div"); dt.className = "pdate"; dt.dir = document.documentElement.dir; try { dt.textContent = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : lang, { dateStyle: "long", timeStyle: "short" }).format(new Date(p.saved)); } catch (e) { dt.textContent = new Date(p.saved).toLocaleString(); }
     const row = document.createElement("div"); row.className = "prow";
     const rn = document.createElement("button"); rn.className = "prn"; rn.textContent = t("renameP");
     const dl = document.createElement("button"); dl.className = "pdl"; dl.textContent = t("del");
@@ -1773,10 +1773,12 @@ function track(n, v) { nb("track", n, v == null ? "" : String(v)); }
 let slotRaf = 0;
 function slotSync() {
   if (slotRaf) return; slotRaf = requestAnimationFrame(() => {
-    slotRaf = 0; const s = $("#homeAdSlot"), hm = $("#home");
-    if (!s || !window.CutlineAndroid || !CutlineAndroid.adSlot) return;
-    if (hm.hidden) { nb("adSlot", 0, 0, 0, 0, false); return; }
-    s.hidden = false; const r = s.getBoundingClientRect(); nb("adSlot", r.left, r.top, r.width, r.height, true);
+    slotRaf = 0; const s = $("#homeAdSlot"), bs = $("#homeBannerSlot"), hm = $("#home");
+    if (!s || !window.CutlineAndroid) return;
+    if (hm.hidden) { nb("adSlot", 0, 0, 0, 0, false); nb("adBanner", 0, 0, 0, 0, false); return; }
+    s.hidden = false; bs.hidden = false;
+    const r = s.getBoundingClientRect(); nb("adSlot", r.left, r.top, r.width, r.height, true);
+    const q = bs.getBoundingClientRect(); nb("adBanner", q.left, q.top, q.width, q.height, true);
   });
 }
 window.addEventListener("resize", slotSync); document.addEventListener("scroll", slotSync, true);

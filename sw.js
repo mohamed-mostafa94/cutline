@@ -1,5 +1,5 @@
-const V="cutline-v45";
-const FILES=["./","index.html","style.css?v=45","langs.js?v=45","fix-webm-duration.js?v=45","mp4-muxer.js?v=45","webm-muxer.js?v=45","app.js?v=45","mp4box.all.mjs","rolldown-runtime-CNh9ExCG.mjs","styp-BbiO7KT1.mjs","manifest.webmanifest","icon-192.png","icon-512.png"];
+const V="cutline-v46";
+const FILES=["./","index.html","style.css?v=46","langs.js?v=46","fix-webm-duration.js?v=46","mp4-muxer.js?v=46","webm-muxer.js?v=46","app.js?v=46","mp4box.all.mjs","rolldown-runtime-CNh9ExCG.mjs","styp-BbiO7KT1.mjs","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>0)))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;

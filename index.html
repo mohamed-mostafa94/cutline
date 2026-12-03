@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=46">
 </head>
 <body>
 <header>
@@ -28,7 +28,7 @@
     <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
     <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
     <select id="langSel" title="Language"></select>
-    <div class="ver">Cutline v1.45</div>
+    <div class="ver">Cutline v1.46</div>
   </div>
 </header>
 <main>
@@ -71,6 +71,7 @@
 </section>
 <div id="home" hidden>
   <div class="homeHead"><div class="brand">&#9986; Cutline</div><span class="sp"></span><button id="homeX" class="x2">&#10005;</button></div>
+  <div id="homeBannerSlot" hidden></div>
   <button id="homeNew" class="primary bigNew">&#43; <span data-i="newProj">New project</span></button>
   <h3 data-i="homeT">Projects</h3>
   <div id="homeEmpty" data-i="homeEmpty" hidden>No projects yet</div>
@@ -110,11 +111,11 @@
   <div id="tpBody"></div>
 </div>
 <nav id="toolBar"></nav>
-<script src="langs.js?v=45"></script>
-<script src="fix-webm-duration.js?v=45"></script>
-<script src="mp4-muxer.js?v=45"></script>
-<script src="webm-muxer.js?v=45"></script>
-<script src="app.js?v=45"></script>
+<script src="langs.js?v=46"></script>
+<script src="fix-webm-duration.js?v=46"></script>
+<script src="mp4-muxer.js?v=46"></script>
+<script src="webm-muxer.js?v=46"></script>
+<script src="app.js?v=46"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
