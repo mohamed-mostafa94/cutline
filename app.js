@@ -1788,7 +1788,7 @@ function slotSync() {
   });
 }
 window.addEventListener("resize", slotSync); document.addEventListener("scroll", slotSync, true);
-function showHome(on) { nb("adHome", !!on); $("#home").hidden = !on; slotSync(); setTimeout(slotSync, 400); setTimeout(slotSync, 1200); document.body.classList.toggle("homeOn", on); }
+function showHome(on) { const hx = $("#homeX"); if (hx) hx.hidden = !S.clips.length; nb("adHome", !!on); $("#home").hidden = !on; slotSync(); setTimeout(slotSync, 400); setTimeout(slotSync, 1200); document.body.classList.toggle("homeOn", on); }
 async function openHome() { await saveAuto(); await renderHome(); showHome(true); slotSync(); }
 async function openFromHome(id) {
   const b = $("#homeBusy"); b.hidden = false;
