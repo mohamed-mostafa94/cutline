@@ -1762,7 +1762,9 @@ async function renderHome() {
       await kv("readwrite", st => st.delete("proj:" + p.id)); const ix2 = await getIndex(); await kv("readwrite", st => st.put(ix2.filter(x => x.id !== p.id), "index")); if (curId === p.id) curId = null; toast("\u2713 " + t("deletedP")); renderHome(); };
   });
 }
-function showHome(on) { $("#home").hidden = !on; document.body.classList.toggle("homeOn", on); }
+function nb(fn, ...x) { try { if (window.CutlineAndroid && CutlineAndroid[fn]) CutlineAndroid[fn](...x); } catch (e) {} }
+function track(n, v) { nb("track", n, v == null ? "" : String(v)); }
+function showHome(on) { nb("adHome", !!on); $("#home").hidden = !on; document.body.classList.toggle("homeOn", on); }
 async function openHome() { await saveAuto(); await renderHome(); showHome(true); }
 async function openFromHome(id) {
   const b = $("#homeBusy"); b.hidden = false;
@@ -1770,6 +1772,7 @@ async function openFromHome(id) {
   b.hidden = true;
 }
 async function newProject() {
+  track("project_new");
   await saveAuto(); curId = null;
   await loadProject({ clips: [], assets: [], size: [cv.width, cv.height] }, []);
   showHome(false); toast("\u2713 " + t("newProjT"));
@@ -1801,15 +1804,15 @@ async function exportAuto() {
   ES.on = true; ES.saved = null; const t0 = Date.now(); window.__lastExport = null;
   $("#esPct").textContent = "0%"; $("#esFill").style.width = "0%"; $("#esMsg").textContent = t("exporting"); esShow("prog");
   ES.mo = new MutationObserver(esProgress); ES.mo.observe($("#exportMsg"), { childList: true, characterData: true, subtree: true });
-  nat(true, 0, false);
+  nat(true, 0, false); track("export_start", S.clips.length);
   let err = null; try { await _exportAuto(); } catch (e) { err = e; console.error(e); }
   ES.mo.disconnect(); ES.on = false;
   const r = window.__lastExport; nat(false, 100, !!(r && r.url && !err));
   if (r && r.url && !err) {
     const v = $("#esVid"); v.src = r.url; v.currentTime = 0;
     $("#esInfo").textContent = (r.ext || "").toUpperCase() + " \u00B7 " + (r.size / 1e6).toFixed(1) + " MB \u00B7 " + r.w + "\u00D7" + r.h + (r.lead ? " \u00B7 " + t("expCover") : "");
-    esSaveLine(); esShow("done");
-  } else { $("#esErr").textContent = String((err && err.message) || $("#exportMsg").textContent || ""); esShow("fail"); }
+    esSaveLine(); esShow("done"); track("export_done", r.ext); nb("adInterstitial");
+  } else { track("export_fail"); $("#esErr").textContent = String((err && err.message) || $("#exportMsg").textContent || ""); esShow("fail"); }
 }
 $("#esBack").onclick = $("#esBack2").onclick = esHide;
 $("#esPlay").onclick = () => { const v = $("#esVid"); v.muted = false; v.play().catch(() => {}); };
