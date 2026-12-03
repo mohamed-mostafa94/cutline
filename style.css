@@ -316,7 +316,7 @@ body.esOn{overflow:hidden}
 #home[hidden]{display:none!important}
 #homeBannerSlot{width:100%;min-height:62px;margin:0 0 10px;flex:none}
 #homeBannerSlot[hidden]{display:none!important}
-#homeAdSlot{width:100%;max-width:340px;flex:1 0 262px;margin:14px auto 8px;border-radius:12px}
+#homeAdSlot{width:100%;max-width:340px;flex:none;height:262px;margin:14px auto 8px;border-radius:12px}
 .pdate{unicode-bidi:isolate;text-align:start}
 #homeAdSlot[hidden]{display:none!important}
 .esCancel{margin-top:10px;min-height:46px;min-width:200px;font-size:15px;background:#3a1f24;color:#ffb4b4;border:1px solid #6b2d36;border-radius:12px}
