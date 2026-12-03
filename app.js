@@ -26,7 +26,7 @@ function applyLang() {
 
 // ---------- state ----------
 const S = { assets: {}, clips: [], sel: null, sels: [], t: 0, playing: false, pps: 60, pvFast: localStorage.getItem("cutline.pvFast") === "1",
-  enhQ: localStorage.getItem("cutline.enhQ") === "1", poster: null, coverFirst: localStorage.getItem("cutline.coverFirst") === "1" }; // enhancement is opt-in: it costs export time
+  enhQ: localStorage.getItem("cutline.enhQ") === "1", poster: null, coverFirst: false }; // enhancement is opt-in: it costs export time
 function setSel(id, add) {
   const was = S.sel;
   if (!add) S.sels = id ? [id] : [];
@@ -107,14 +107,22 @@ function wireA(c, e) {
 
 // ---------- import ----------
 const withTo = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r("__to"), ms))]);
-function makeThumb(a, m) { // async, never blocks import
+function makeThumb(a, m) { // async, never blocks import. Own video element + blank-frame check: some WebViews give a black first frame.
   (async () => {
     try {
-      m.currentTime = Math.min(0.2, a.dur / 2);
-      await withTo(new Promise(r => { m.onseeked = r; }), 3000);
-      const c = document.createElement("canvas"); c.width = 112; c.height = 72;
-      c.getContext("2d").drawImage(m, 0, 0, 112, 72);
-      a.thumb = c.toDataURL("image/jpeg", .6); renderAssets();
+      const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = a.url;
+      await withTo(new Promise(r => { v.onloadeddata = () => r(1); v.onerror = () => r(0); }), 6000);
+      const d = a.dur || v.duration || 1, w = 160, h = Math.max(40, Math.round(w * (v.videoHeight || 9) / (v.videoWidth || 16)));
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+      for (const f of [0.15, 0.5, 0.3]) {
+        v.currentTime = Math.min(Math.max(0.05, d * f), Math.max(0.05, d - 0.1));
+        await withTo(new Promise(r => { v.onseeked = r; }), 3000);
+        g.drawImage(v, 0, 0, w, h);
+        const px = g.getImageData(0, 0, w, h).data; let s = 0; for (let k = 0; k < px.length; k += 64) s += px[k] + px[k + 1] + px[k + 2];
+        if (s > 400) break;
+      }
+      a.thumb = c.toDataURL("image/jpeg", .7); renderAssets(); if (toolOpen === "media") renderPicker();
+      v.removeAttribute("src"); v.load();
     } catch (e) {}
   })();
 }
@@ -178,7 +186,7 @@ async function addFiles(files, ids) {
     }
   }
   if (fresh && added.length && !isLoad) { document.body.classList.remove("showMedia"); if (isMob()) showTool(null); }
-  else if (added.length && !isLoad) { if (isMob()) showTool("media"); else { document.body.classList.add("showMedia"); document.body.classList.remove("showProps"); } } // existing project: open the tray so new files are seen
+  else if (added.length && !isLoad) { added.forEach(id => pick.add(id)); toast(added.length + " " + t("impPick")); if (isMob()) showTool("media"); else { document.body.classList.add("showMedia"); document.body.classList.remove("showProps"); } } // existing project: open the tray so new files are seen
   const note = []; if (bad.length) note.push(t("badMedia") + bad.join(", ")); if (dups.length) note.push(t("dupMedia") + dups.join(", "));
   if (note.length) { const m = $("#exportMsg"); m.hidden = false; m.textContent = note.join(" | "); }
   renderAssets(); scheduleSave();
@@ -911,7 +919,7 @@ function openExpMenu(anchor) {
     const [w2, h2] = expDims(h);
     return `<button class="emOpt${h === expH ? " on" : ""}" data-h="${h}"><span>${label}</span><small>${w2}\u00D7${h2}</small></button>`;
   }).join("") + `<button class="emOpt emChk${S.enhQ ? " on" : ""}" data-enh="1"><span>${t("enhQ")}</span><small>${S.enhQ ? "ON" : "OFF"}</small></button>` + (S.enhQ ? `<div class="emNote">${t("enhSlow")}</div>` : "") +
-    (S.poster ? `<button class="emOpt emChk${S.coverFirst ? " on" : ""}" data-cf="1"><span>${t("coverFirst")}</span><small>${S.coverFirst ? "ON" : "OFF"}</small></button>` : "") + `<button class="emOpt emCover" data-cover="1"><span>${t("poster")}</span><small>${S.poster ? (S.poster.img ? "\u2713" : fmt(S.poster.t)) : "+"}</small></button>`;
+    `<button class="emOpt emCover" data-cover="1"><span>${t("poster")}</span><small>${S.poster ? (S.poster.img ? "\u2713" : fmt(S.poster.t)) : "+"}</small></button>`;
   m.hidden = false;
   const r = anchor.getBoundingClientRect(), mh = m.offsetHeight || 200;
   m.style.left = Math.max(8, Math.min(window.innerWidth - (m.offsetWidth || 220) - 8, r.left + r.width / 2 - (m.offsetWidth || 220) / 2)) + "px";
@@ -919,13 +927,13 @@ function openExpMenu(anchor) {
   m.querySelectorAll(".emOpt").forEach(b => b.onclick = ev => {
     ev.stopPropagation();
     if (b.dataset.enh) { S.enhQ = !S.enhQ; localStorage.setItem("cutline.enhQ", S.enhQ ? "1" : "0"); openExpMenu(anchor); return; }
-    if (b.dataset.cf) { S.coverFirst = !S.coverFirst; localStorage.setItem("cutline.coverFirst", S.coverFirst ? "1" : "0"); openExpMenu(anchor); return; }
+    if (b.dataset.cf) { S.coverFirst = !S.coverFirst; scheduleSave(); openExpMenu(anchor); return; }
     if (b.dataset.cover) { m.hidden = true; showTool("poster"); return; }
     expH = +b.dataset.h; m.hidden = true; exportAuto();
   });
 }
 document.addEventListener("pointerdown", ev => { const m = $("#expMenu"); if (m && !m.hidden && !ev.target.closest("#expMenu")) m.hidden = true; }, true);
-async function exportAuto() {
+async function _exportAuto() {
   if (exporting || !S.clips.length) return;
   const ow = cv.width, oh = cv.height;
   if (expH) { const [w2, h2] = expDims(expH); cv.width = w2; cv.height = h2; render(S.t); }
@@ -988,7 +996,7 @@ async function seekAll(tm, skip) {
 async function fastExport(f) {
   const msg = $("#exportMsg"); msg.hidden = false;
   const fps = 30, dur = total(), n = Math.ceil(dur * fps), W = cv.width, H = cv.height, t0w = performance.now();
-  const lead = S.coverFirst && S.poster ? 1 : 0, LF = lead * fps; // cover shown as the first second of the video
+  const lead = 0, /* a chosen cover is never rendered into the video */ LF = lead * fps; // cover shown as the first second of the video
   msg.textContent = t("rendering") + " (audio)...";
   const ab = await mixAudio(dur);
   let muxer;
@@ -1102,7 +1110,7 @@ const MAGIC = "CUTLINE1";
 async function buildProjectBlob() {
   const assets = Object.values(S.assets); let off = 0;
   const meta = assets.map(a => { const m = { id: a.id, name: a.name, kind: a.kind, type: a.file.type, size: a.file.size, off }; off += a.file.size; return m; });
-  const hb = new TextEncoder().encode(JSON.stringify({ v: 1, clips: S.clips, assets: meta, size: [cv.width, cv.height], poster: S.poster || null }));
+  const hb = new TextEncoder().encode(JSON.stringify({ v: 1, clips: S.clips, assets: meta, size: [cv.width, cv.height], poster: S.poster || null, coverFirst: !!S.coverFirst }));
   const len = new Uint8Array(8); new DataView(len.buffer).setUint32(0, hb.length, true);
   return new Blob([new TextEncoder().encode(MAGIC), len, hb, ...assets.map(a => a.file)], { type: "application/octet-stream" });
 }
@@ -1121,7 +1129,7 @@ async function loadProject(P, files) {
   S.clips = P.clips; S.clips.forEach(c => { const n = parseInt(String(c.id).slice(1)); if (n >= uid) uid = n + 1; });
   Object.keys(S.assets).forEach(k => { const n = parseInt(k.slice(1)); if (n >= uid) uid = n + 1; });
   if (P.size) { cv.width = P.size[0]; cv.height = P.size[1]; $("#aspect").value = P.size.join("x"); }
-  S.poster = P.poster || null;
+  S.poster = P.poster || null; S.coverFirst = false;
   H.stack = [JSON.stringify(S.clips)]; H.i = 0;
   renderAssets(); renderTimeline(); renderProps(); render(0);
 }
@@ -1342,12 +1350,12 @@ function renderToolBody() {
       `<div class="btnrow"><button id="q_pDl">${t("posterDl")}</button>` +
       (S.poster ? `<button id="q_pClr">${t("posterClr")}</button>` : "") + `</div>` +
       `<div class="pnote${own ? " own" : ""}">${own ? "\u2713 " + t("coverApplied") + " \u00B7 " + t("posterPhoto") : S.poster ? t("poster") + " \u00B7 " + fmt(S.poster.t) : t("posterHint")}</div>` +
-      (S.poster ? `<div class="chint">${t("coverHint")}</div><button id="q_pCF" class="chip${S.coverFirst ? " on" : ""}">${t("coverFirst")}: ${S.coverFirst ? "ON" : "OFF"}</button>` : "") + `</div></div>`;
+      (S.poster ? `<div class="chint">${t("coverHint")}</div>` : "") + `</div></div>`;
     posterPreview();
     $("#q_pUp").onclick = () => $("#coverFile").click();
     $("#q_pSet").onclick = () => { S.poster = { t: Math.round(S.t * 1000) / 1000 }; coverImgSrc = null; scheduleSave(); renderToolBody(); };
     $("#q_pDl").onclick = () => savePoster();
-    const pcf = $("#q_pCF"); if (pcf) pcf.onclick = () => { S.coverFirst = !S.coverFirst; localStorage.setItem("cutline.coverFirst", S.coverFirst ? "1" : "0"); renderToolBody(); };
+    const pcf = $("#q_pCF"); if (pcf) pcf.onclick = () => { S.coverFirst = !S.coverFirst; scheduleSave(); renderToolBody(); };
     if (coverFlash) { coverFlash = false; const pv = $("#q_pcv"); if (pv) { pv.classList.add("flash"); setTimeout(() => pv.classList.remove("flash"), 2200); } }
     const pcl = $("#q_pClr"); if (pcl) pcl.onclick = () => { S.poster = null; coverImgSrc = null; scheduleSave(); renderToolBody(); };
     return;
@@ -1703,7 +1711,7 @@ const kv = async (mode, fn) => { const d = await idb(); return new Promise((res,
 let saveTimer = null, warned = false, curId = null;
 const newPid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveAuto, 1500); }
-function makeThumb() {
+function makeProjThumb() {
   try { const c = document.createElement("canvas"); c.width = 160; c.height = Math.max(40, Math.round(160 * cv.height / cv.width)); c.getContext("2d").drawImage(cv, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.6); } catch (e) { return null; }
 }
 async function saveAuto() {
@@ -1713,7 +1721,7 @@ async function saveAuto() {
     if (!curId) curId = newPid();
     const ix = (await kv("readonly", st => st.get("index"))) || [], old = ix.find(x => x.id === curId);
     const P = { v: 1, clips: JSON.parse(JSON.stringify(S.clips)), size: [cv.width, cv.height], poster: S.poster || null, assets: Object.values(S.assets).map(a => ({ id: a.id, name: a.name, kind: a.kind, file: a.file })), saved: Date.now() };
-    const meta = { id: curId, name: old ? old.name : "", saved: P.saved, dur: total(), thumb: makeThumb() || (old && old.thumb) || null };
+    const meta = { id: curId, name: old ? old.name : "", saved: P.saved, dur: total(), thumb: makeProjThumb() || (old && old.thumb) || null };
     await kv("readwrite", st => st.put(P, "proj:" + curId));
     await kv("readwrite", st => st.put(old ? ix.map(x => x.id === curId ? meta : x) : [meta, ...ix], "index"));
     window.__autosaved = Date.now();
@@ -1766,6 +1774,47 @@ async function newProject() {
   await loadProject({ clips: [], assets: [], size: [cv.width, cv.height] }, []);
   showHome(false); toast("\u2713 " + t("newProjT"));
 }
+
+// ---------- full-screen export flow ----------
+const ES = { on: false, saved: null, mo: null };
+window.__cutlineSaved = (ok, where) => { ES.saved = { ok, where }; esSaveLine(); };
+function esSaveLine() {
+  const e = $("#esSaved"); if (!e) return;
+  if (!window.CutlineAndroid) { e.textContent = "\u2713 " + t("expSavedWeb"); e.className = "ok"; return; }
+  if (!ES.saved) { e.textContent = "\u23F3 " + t("expSaveWait"); e.className = ""; }
+  else if (ES.saved.ok) { e.textContent = "\u2713 " + t("expSavedApp") + (ES.saved.where ? " (" + ES.saved.where + ")" : ""); e.className = "ok"; }
+  else { e.textContent = "\u26A0 " + t("expSaveFail"); e.className = "bad"; }
+}
+function esShow(state) {
+  $("#expScreen").hidden = false; document.body.classList.add("esOn");
+  $("#esProg").hidden = state !== "prog"; $("#esDone").hidden = state !== "done"; $("#esFail").hidden = state !== "fail";
+}
+function esHide() { const v = $("#esVid"); try { v.pause(); } catch (e) {} v.removeAttribute("src"); v.load(); $("#expScreen").hidden = true; document.body.classList.remove("esOn"); }
+function nat(on, pct, ok) { try { if (window.CutlineAndroid && CutlineAndroid.exportState) CutlineAndroid.exportState(on, pct | 0, !!ok); } catch (e) {} }
+function esProgress() {
+  const txt = ($("#exportMsg").textContent || ""), m = txt.match(/(\d+)\s*%/);
+  if (m) { const p = Math.min(100, +m[1]); $("#esPct").textContent = p + "%"; $("#esFill").style.width = p + "%"; nat(true, p, false); }
+  $("#esMsg").textContent = txt.replace(/\s*\d+\s*%.*$/, "").replace(/\.\.\.$/, "").trim() || t("exporting");
+}
+async function exportAuto() {
+  if (exporting || !S.clips.length || ES.on) return;
+  ES.on = true; ES.saved = null; const t0 = Date.now(); window.__lastExport = null;
+  $("#esPct").textContent = "0%"; $("#esFill").style.width = "0%"; $("#esMsg").textContent = t("exporting"); esShow("prog");
+  ES.mo = new MutationObserver(esProgress); ES.mo.observe($("#exportMsg"), { childList: true, characterData: true, subtree: true });
+  nat(true, 0, false);
+  let err = null; try { await _exportAuto(); } catch (e) { err = e; console.error(e); }
+  ES.mo.disconnect(); ES.on = false;
+  const r = window.__lastExport; nat(false, 100, !!(r && r.url && !err));
+  if (r && r.url && !err) {
+    const v = $("#esVid"); v.src = r.url; v.currentTime = 0;
+    $("#esInfo").textContent = (r.ext || "").toUpperCase() + " \u00B7 " + (r.size / 1e6).toFixed(1) + " MB \u00B7 " + r.w + "\u00D7" + r.h + (r.lead ? " \u00B7 " + t("expCover") : "");
+    esSaveLine(); esShow("done");
+  } else { $("#esErr").textContent = String((err && err.message) || $("#exportMsg").textContent || ""); esShow("fail"); }
+}
+$("#esBack").onclick = $("#esBack2").onclick = esHide;
+$("#esPlay").onclick = () => { const v = $("#esVid"); v.muted = false; v.play().catch(() => {}); };
+$("#esHome").onclick = () => { esHide(); openHome(); };
+
 $("#btnHome").onclick = openHome; $("#homeNew").onclick = newProject; $("#homeX").onclick = () => showHome(false);
 window.__home = { openHome, renderHome, getIndex, newProject, curIdGet: () => curId };
 (async () => { const ix = await getIndex(); if (ix.length) { await renderHome(); showHome(true); } })();

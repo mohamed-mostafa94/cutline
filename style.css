@@ -289,3 +289,25 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 #homeBusy{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;font-size:40px;z-index:61}
 .val{display:inline-block;min-width:34px;text-align:end;color:#8a92a3;font-size:12px;margin-inline-start:6px}
 #q_vo.rec{background:#c0392b;color:#fff}
+
+/* media picker: trash top-start (away from duration), tick top-end, duration bottom-start */
+.pdel{top:4px!important;bottom:auto!important;inset-inline-start:4px;inset-inline-end:auto!important;min-width:34px;min-height:34px!important;padding:4px 8px!important;font-size:16px!important;z-index:2}
+.pdur{left:auto!important;inset-inline-start:4px;inset-inline-end:auto;bottom:4px}
+
+#expScreen{position:fixed;inset:0;z-index:80;background:#101216;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:auto}
+#expScreen[hidden],#expScreen [hidden]{display:none!important}
+#expScreen>div{width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.esT{font-size:20px;font-weight:700;text-align:center}
+#esPct{font-size:64px;font-weight:800;color:#7cc4ff;direction:ltr}
+.esBar{width:100%;height:12px;background:#222732;border-radius:8px;overflow:hidden}
+.esBar i{display:block;height:100%;width:0;background:#2f7df6;border-radius:8px;transition:width .3s}
+#esMsg{color:#c9d2e3;text-align:center;min-height:20px}
+.esHint{color:#8a94a6;font-size:13px;text-align:center}
+#esVid{width:100%;max-height:52vh;background:#000;border-radius:12px}
+#esInfo{color:#8a94a6;font-size:13px;direction:ltr}
+#esSaved{font-size:15px;text-align:center;padding:8px 12px;border-radius:10px;background:#222732}
+#esSaved.ok{color:#6be39a}#esSaved.bad{color:#ff9a9a}
+.esBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.esBtns button{flex:1;min-width:110px;min-height:46px;font-size:15px}
+#esErr{color:#ff9a9a;text-align:center;word-break:break-word}
+body.esOn{overflow:hidden}

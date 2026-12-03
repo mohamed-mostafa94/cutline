@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=43">
 </head>
 <body>
 <header>
@@ -28,7 +28,7 @@
     <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
     <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
     <select id="langSel" title="Language"></select>
-    <div class="ver">Cutline v1.41</div>
+    <div class="ver">Cutline v1.43</div>
   </div>
 </header>
 <main>
@@ -77,6 +77,27 @@
   <div id="homeGrid"></div>
   <div id="homeBusy" hidden>&#8987;</div>
 </div>
+<div id="expScreen" hidden>
+  <div id="esProg">
+    <div class="esT" data-i="expTitle">Exporting your video</div>
+    <div id="esPct">0%</div>
+    <div class="esBar"><i id="esFill"></i></div>
+    <div id="esMsg"></div>
+    <div class="esHint" data-i="expKeep">Keep the app open and the screen on</div>
+  </div>
+  <div id="esDone" hidden>
+    <div class="esT" data-i="expDoneT">Your video is ready</div>
+    <video id="esVid" controls playsinline preload="auto"></video>
+    <div id="esInfo"></div>
+    <div id="esSaved"></div>
+    <div class="esBtns"><button id="esPlay" class="primary">&#9654; <span data-i="expPlay">Play</span></button><button id="esBack" data-i="expBack">Back to editing</button><button id="esHome" data-i="homeT">Projects</button></div>
+  </div>
+  <div id="esFail" hidden>
+    <div class="esT" data-i="expFailT">Export failed</div>
+    <div id="esErr"></div>
+    <div class="esBtns"><button id="esBack2" class="primary" data-i="expBack">Back to editing</button></div>
+  </div>
+</div>
 <div id="expMenu" hidden></div>
 <div id="addRows">
   <button class="addrow" data-act="audio">&#43; <span data-i="addAudioRow">Add audio</span></button>
@@ -87,11 +108,11 @@
   <div id="tpBody"></div>
 </div>
 <nav id="toolBar"></nav>
-<script src="langs.js?v=41"></script>
-<script src="fix-webm-duration.js?v=41"></script>
-<script src="mp4-muxer.js?v=41"></script>
-<script src="webm-muxer.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script src="langs.js?v=43"></script>
+<script src="fix-webm-duration.js?v=43"></script>
+<script src="mp4-muxer.js?v=43"></script>
+<script src="webm-muxer.js?v=43"></script>
+<script src="app.js?v=43"></script>
 <script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
