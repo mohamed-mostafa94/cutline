@@ -221,14 +221,14 @@ function split() {
     c = [...S.clips].reverse().find(x => isV(x) && t0 > x.start + 0.1 && t0 < x.start + x.dur - 0.1)
       || S.clips.find(x => t0 > x.start + 0.1 && t0 < x.start + x.dur - 0.1);
   }
-  if (!c) return;
+  if (!c) { toast(t("splitNone"), true); return; }
   const d = t0 - c.start, n = { ...c, id: id(), start: t0, dur: c.dur - d };
   if (c.kf) { // keep each half's motion: sample the path at the cut
     const m = kfAt(c, t0), a1 = c.kf.filter(p => p.t < d - 1e-3).concat([{ t: d, s: m.s, x: m.x, y: m.y }]), b1 = [{ t: 0, s: m.s, x: m.x, y: m.y }].concat(c.kf.filter(p => p.t > d + 1e-3).map(p => ({ ...p, t: p.t - d })));
     c.kf = a1; n.kf = b1;
   }
   if (c.track !== "t") { if (c.rev) { n.in = c.in; c.in = c.in + (c.dur - d) * c.speed; } else n.in = c.in + d * c.speed; }
-  c.dur = d; delete c.tr; S.clips.push(n); S.sel = n.id; changed();
+  c.dur = d; delete c.tr; S.clips.push(n); S.sel = n.id; changed(); toast("\u2713 " + t("splitDone") + " " + t0.toFixed(1) + "s");
 }
 function del() {
   const ids = [...selSet()];
@@ -1147,7 +1147,7 @@ $("#btnOpen").onclick = () => $("#projFile").click();
 $("#projFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const m = $("#exportMsg"); m.hidden = false; try { await openProjectFile(f); m.textContent = t("opened"); } catch (err) { m.textContent = t("badFile"); } };
 // ---------- mobile tool bar + docked panels ----------
 const TOOLS = [
-  ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split"], ["speed", "\u23E9", "speed"], ["delete", "\u{1F5D1}", "del", "act"],
+  ["media", "\u25A4", "mediaBtn"], ["split", "\u2702", "split", "act"], ["speed", "\u23E9", "speed"], ["delete", "\u{1F5D1}", "del", "act"],
   ["start", "\u21E5", "tStart"], ["dur", "\u2194", "tDur"], ["pos", "\u271B", "tPos"], ["opacity", "\u25D0", "tOpa"],
   ["audio", "\u266B", "tbAudio"], ["text", "T", "text"], ["overlay", "\u29C9", "overlay"], ["trans", "\u25C7", "trans"],
   ["motion", "\u2922", "motionT"], ["time", "\u23EA", "timeT"], ["fx", "\u263C", "filter"], ["adj", "\u{1F39A}", "tAdj"], ["mask", "\u25D0", "tMask"], ["anim", "\u2728", "tAnim"], ["cap", "\u{1F4AC}", "tCap"], ["enh", "\u26A1", "enhV"], ["crop", "\u2B1A", "cropT"], ["cover", "\u25A9", "coverT"], ["poster", "\u{1F5BC}", "poster"],
@@ -1166,6 +1166,7 @@ function buildToolBar() {
 function toolTap(id, kind) {
   if (kind === "act") {
     if (id === "delete") { if (S.sel) del(); }
+    else if (id === "split") { split(); }
     else if (id === "export") { const b = document.querySelector('#toolBar button[data-tool="export"]'); openExpMenu(b || $("#btnExport")); }
     return;
   }
