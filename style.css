@@ -311,3 +311,8 @@ h3{margin:0 0 8px;font-size:13px;color:#98a2b3;text-transform:uppercase;letter-s
 .esBtns button{flex:1;min-width:110px;min-height:46px;font-size:15px}
 #esErr{color:#ff9a9a;text-align:center;word-break:break-word}
 body.esOn{overflow:hidden}
+
+#homeAdSlot{width:100%;max-width:340px;height:262px;margin:14px auto 8px;border-radius:12px}
+#homeAdSlot[hidden]{display:none!important}
+.esCancel{margin-top:10px;min-height:46px;min-width:200px;font-size:15px;background:#3a1f24;color:#ffb4b4;border:1px solid #6b2d36;border-radius:12px}
+.esCancel:disabled{opacity:.5}

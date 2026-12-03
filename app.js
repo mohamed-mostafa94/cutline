@@ -36,7 +36,7 @@ function setSel(id, add) {
   if (S.sel !== was && toolOpen && toolOpen !== "media" && toolOpen !== "props") renderToolBody();
 }
 function selSet() { return new Set(S.sels && S.sels.includes(S.sel) ? S.sels : (S.sel ? [S.sel] : [])); }
-let exporting = false;
+let exporting = false, expCancel = false, exportRec = null;
 let uid = 1; const id = () => "i" + uid++;
 const FILTERS = {
   none: "", gray: "grayscale(1)", sepia: "sepia(.85)", vivid: "saturate(1.7) contrast(1.1)",
@@ -824,11 +824,12 @@ async function doExport() {
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 }), chunks = [];
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const msg = $("#exportMsg"); msg.hidden = false; msg.textContent = t("exporting");
-  const fin = new Promise(r => rec.onstop = r);
+  exportRec = rec; const fin = new Promise(r => rec.onstop = r);
   S.t = 0; rec.start(250);
   onEnd = () => { onEnd = null; setTimeout(() => rec.stop(), 400); };
   const prog = setInterval(() => msg.textContent = t("exporting") + " " + Math.round(100 * S.t / total()) + "%", 500);
-  play(); await fin; clearInterval(prog); exporting = false;
+  play(); await fin; clearInterval(prog); exporting = false; exportRec = null;
+  if (expCancel) { onEnd = null; stop(); return; }
   const ext = mime.startsWith("video/mp4") ? "mp4" : "webm"; let blob = new Blob(chunks, { type: mime.split(";")[0] });
   if (ext === "webm" && window.ysFixWebmDuration) blob = await new Promise(r => ysFixWebmDuration(blob, total() * 1000, r, { logger: false }));
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "cutline-export." + ext; a.click();
@@ -941,7 +942,9 @@ async function _exportAuto() {
     stop(); const f = await pickFormat();
     if (!f) { const m = $("#exportMsg"); m.hidden = false; m.textContent = t("noFast"); return await doExport(); }
     exporting = true;
-    try { await fastExport(f); } catch (e) { console.error(e); $("#exportMsg").textContent = t("exportFail") + (e.message || e); }
+    try { await fastExport(f); } catch (e) {
+      if (!expCancel) { console.error(e); $("#exportMsg").textContent = t("exportFail") + (e.message || e); }
+    }
     exporting = false;
   } finally { if (expH) { cv.width = ow; cv.height = oh; render(S.t); } }
 }
@@ -1020,7 +1023,9 @@ async function fastExport(f) {
     else { await seekAll(S.poster.t, {}); render(S.poster.t); }
     for (let k = 0; k < LF; k++) { const fr = new VideoFrame(cv, { timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps) }); venc.encode(fr, { keyFrame: k === 0 }); fr.close(); while (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5)); }
   }
+  const cl = () => { try { Object.values(srcs).forEach(x => x && x.close()); } catch (e) {} try { venc.close(); } catch (e) {} try { aenc.close(); } catch (e) {} try { muxer = null; } catch (e) {} };
   for (let i = 0; i < n; i++) {
+    if (expCancel) { cl(); throw new Error("cancel"); }
     if (err) throw err;
     const tm = i / fps, ov = {}, skip = {};
     for (const c of S.clips) {
@@ -1037,6 +1042,7 @@ async function fastExport(f) {
   }
   Object.values(srcs).forEach(x => x && x.close());
   await venc.flush(); await aenc.flush(); venc.close(); aenc.close(); muxer.finalize();
+  if (expCancel) { cl(); throw new Error("cancel"); }
   const blob = new Blob([muxer.target.buffer], { type: f.ext === "mp4" ? "video/mp4" : "video/webm" });
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = "cutline-export." + f.ext; a.click();
   const secs = (performance.now() - t0w) / 1000;
@@ -1764,8 +1770,18 @@ async function renderHome() {
 }
 function nb(fn, ...x) { try { if (window.CutlineAndroid && CutlineAndroid[fn]) CutlineAndroid[fn](...x); } catch (e) {} }
 function track(n, v) { nb("track", n, v == null ? "" : String(v)); }
-function showHome(on) { nb("adHome", !!on); $("#home").hidden = !on; document.body.classList.toggle("homeOn", on); }
-async function openHome() { await saveAuto(); await renderHome(); showHome(true); }
+let slotRaf = 0;
+function slotSync() {
+  if (slotRaf) return; slotRaf = requestAnimationFrame(() => {
+    slotRaf = 0; const s = $("#homeAdSlot"), hm = $("#home");
+    if (!s || !window.CutlineAndroid || !CutlineAndroid.adSlot) return;
+    if (hm.hidden) { nb("adSlot", 0, 0, 0, 0, false); return; }
+    s.hidden = false; const r = s.getBoundingClientRect(); nb("adSlot", r.left, r.top, r.width, r.height, true);
+  });
+}
+window.addEventListener("resize", slotSync); document.addEventListener("scroll", slotSync, true);
+function showHome(on) { nb("adHome", !!on); $("#home").hidden = !on; slotSync(); setTimeout(slotSync, 400); setTimeout(slotSync, 1200); document.body.classList.toggle("homeOn", on); }
+async function openHome() { await saveAuto(); await renderHome(); showHome(true); slotSync(); }
 async function openFromHome(id) {
   const b = $("#homeBusy"); b.hidden = false;
   try { const P = await kv("readonly", st => st.get("proj:" + id)); if (!P) throw new Error("x"); await loadProject(P, P.assets.map(a => a.file)); curId = id; showHome(false); toast("\u2713 " + t("restored")); } catch (e) { toast(t("badFile"), true); }
@@ -1801,12 +1817,16 @@ function esProgress() {
 }
 async function exportAuto() {
   if (exporting || !S.clips.length || ES.on) return;
-  ES.on = true; ES.saved = null; const t0 = Date.now(); window.__lastExport = null;
+  ES.on = true; expCancel = false; $("#esCancel").disabled = false; ES.saved = null; const t0 = Date.now(); window.__lastExport = null;
   $("#esPct").textContent = "0%"; $("#esFill").style.width = "0%"; $("#esMsg").textContent = t("exporting"); esShow("prog");
   ES.mo = new MutationObserver(esProgress); ES.mo.observe($("#exportMsg"), { childList: true, characterData: true, subtree: true });
   nat(true, 0, false); track("export_start", S.clips.length);
   let err = null; try { await _exportAuto(); } catch (e) { err = e; console.error(e); }
   ES.mo.disconnect(); ES.on = false;
+  if (expCancel) {
+    expCancel = false; window.__lastExport = null; exporting = false; try { stop(); } catch (e) {}
+    nb("exportCancel"); esHide(); track("export_cancel"); toast("\u2715 " + t("expCancelled")); return;
+  }
   const r = window.__lastExport; nat(false, 100, !!(r && r.url && !err));
   if (r && r.url && !err) {
     const v = $("#esVid"); v.src = r.url; v.currentTime = 0;
@@ -1814,6 +1834,10 @@ async function exportAuto() {
     esSaveLine(); esShow("done"); track("export_done", r.ext); nb("adInterstitial");
   } else { track("export_fail"); $("#esErr").textContent = String((err && err.message) || $("#exportMsg").textContent || ""); esShow("fail"); }
 }
+$("#esCancel").onclick = () => {
+  if (!ES.on || expCancel) return; expCancel = true; $("#esCancel").disabled = true; $("#esMsg").textContent = t("expCancelling");
+  try { if (exportRec && exportRec.state !== "inactive") exportRec.stop(); } catch (e) {}
+};
 $("#esBack").onclick = $("#esBack2").onclick = esHide;
 $("#esPlay").onclick = () => { const v = $("#esVid"); v.muted = false; v.play().catch(() => {}); };
 $("#esHome").onclick = () => { esHide(); openHome(); };
