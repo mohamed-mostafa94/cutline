@@ -326,3 +326,22 @@ body.esOn{overflow:hidden}
 #home .bigNew{display:flex;align-items:center;justify-content:center;gap:10px;width:78%;max-width:340px;margin:6px auto 18px;padding:15px 20px;font-size:19px;font-weight:700;border:0;border-radius:999px;color:#fff;background:linear-gradient(135deg,#3b82f6,#7c4dff);box-shadow:0 6px 18px rgba(76,92,255,.45),inset 0 1px 0 rgba(255,255,255,.25);letter-spacing:.2px}
 #home .bigNew:active{transform:scale(.97);box-shadow:0 2px 8px rgba(76,92,255,.4)}
 #homeEmpty{font-size:17px;line-height:1.6;color:#aeb7c8;padding:28px 24px}
+/* v1.53 phone: thin collapsed lanes, the selected lane is taller, more height for the preview */
+@media (max-width:820px){
+ #timeline{min-height:0}
+ #ruler{height:20px}
+ #ruler span{top:2px;height:16px;font-size:9px}
+ .track{height:30px;transition:height .15s}
+ .track.tsel{height:52px}
+ .track .lbl{font-size:8.5px}
+ .clip{top:2px;bottom:2px;padding:2px 6px;font-size:10px;border-radius:5px}
+ .tjb{width:20px;height:20px;font-size:10px;top:4px}
+ .track.tsel .tjb{top:15px}
+ #stage{padding:4px 6px}
+ #seekBar{margin-top:4px}
+ .transport{margin-top:2px;gap:6px}
+ .transport button{min-height:40px}
+ #cv{max-height:calc(100% - 82px)}
+ body.toolOpen .track{height:30px}
+ body.toolOpen .track.tsel{height:40px}
+}

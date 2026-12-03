@@ -469,6 +469,7 @@ function renderTimeline() {
   document.querySelectorAll(".track").forEach(tr => {
     tr.style.width = W + "px"; tr.querySelectorAll(".clip,.tjb").forEach(x => x.remove());
     const sel = selSet();
+    tr.classList.toggle("tsel", S.clips.some(c => c.track === tr.dataset.track && sel.has(c.id)));
     S.clips.filter(c => c.track === tr.dataset.track).forEach(c => {
       const e = document.createElement("div"); e.className = "clip " + c.track + (sel.has(c.id) ? " sel" : "");
       e.style.left = c.start * pps + "px"; e.style.width = Math.max(8, c.dur * pps) + "px";
