@@ -325,3 +325,4 @@ body.esOn{overflow:hidden}
 /* v1.50: prominent centered New project button */
 #home .bigNew{display:flex;align-items:center;justify-content:center;gap:10px;width:78%;max-width:340px;margin:6px auto 18px;padding:15px 20px;font-size:19px;font-weight:700;border:0;border-radius:999px;color:#fff;background:linear-gradient(135deg,#3b82f6,#7c4dff);box-shadow:0 6px 18px rgba(76,92,255,.45),inset 0 1px 0 rgba(255,255,255,.25);letter-spacing:.2px}
 #home .bigNew:active{transform:scale(.97);box-shadow:0 2px 8px rgba(76,92,255,.4)}
+#homeEmpty{font-size:17px;line-height:1.6;color:#aeb7c8;padding:28px 24px}

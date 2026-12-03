@@ -1852,7 +1852,14 @@ $("#esHome").onclick = () => { esHide(); openHome(); };
 
 $("#btnHome").onclick = openHome; $("#homeNew").onclick = newProject; $("#homeX").onclick = () => showHome(false);
 window.__home = { openHome, renderHome, getIndex, newProject, curIdGet: () => curId };
-(async () => { const ix = await getIndex(); if (ix.length) { await renderHome(); showHome(true); } })();
+(async () => { await getIndex(); await renderHome(); showHome(true); })();
+// returning to the app after a while lands on the home screen (project is auto-saved first); never interrupts an export
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 45000 && !exporting && $("#expScreen").hidden && $("#home").hidden) openHome();
+  hiddenAt = 0;
+});
 
 // ---------- pinch zoom + zoom buttons ----------
 function setZoom(v, anchorX) {
