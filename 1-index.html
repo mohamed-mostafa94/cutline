@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutline - video editor in your browser</title>
+<meta name="description" content="Cutline is a free video editor that runs entirely in your browser: trim, split, merge, add text and subtitles, adjust audio, apply filters and export - no uploads, no server.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14161a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css?v=55">
+</head>
+<body>
+<header>
+  <button id="btnHome" class="homebtn" title="Projects">&#8962;</button><div class="brand">&#9986; Cutline</div>
+  <button id="btnImport" data-i="import">Import</button>
+  <button id="btnExport" class="primary" data-i="export">Export</button>
+  <span class="sp"></span>
+  <button id="btnMore" class="mob" title="More">&#8942;</button>
+  <div id="hdrMore">
+    <button id="btnSave" data-i="save">Save</button><button id="btnOpen" data-i="open">Open</button><input id="projFile" type="file" accept=".cutline" hidden>
+    <input id="file" type="file" accept="video/*,audio/*,image/*" multiple hidden>
+    <button id="btnText" data-i="addText">+ Text</button>
+    <button id="btnSrt" data-i="srt">Subtitles (.srt)</button>
+    <button id="btnCover" data-i="poster">Cover image</button><input id="coverFile" type="file" accept="image/*" hidden>
+    <input id="srtFile" type="file" accept=".srt,text/plain" hidden>
+    <select id="aspect"><option value="1280x720">16:9</option><option value="720x1280">9:16</option><option value="1080x1080">1:1</option></select>
+    <select id="langSel" title="Language"></select>
+    <div class="ver">Cutline v1.55</div>
+  </div>
+</header>
+<main>
+  <aside id="media"><button id="xMedia" class="x mob">&#10005;</button><h3 data-i="media">Media</h3><div id="assets" class="empty" data-i="drop">Drop files here or press Import</div></aside>
+  <section id="stage">
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div id="coverSel" hidden><div id="coverBox"></div></div>
+    <input id="seekBar" type="range" min="0" max="1000" value="0" step="1">
+    <div class="transport">
+      <button id="btnMedia" class="mob" data-i="mediaBtn">Media</button><button id="btnUndo" title="Undo">&#8630;</button><button id="btnPlay">&#9654;</button><button id="btnRedo" title="Redo">&#8631;</button>
+      <span id="time">0:00.0 / 0:00.0</span>
+      <button id="btnSplit" data-i="split">Split</button>
+      <button id="btnDel" data-i="del">Delete</button>
+      <button id="btnProps" class="mob" data-i="propsBtn">Properties</button>
+      <button id="btnTrMore" class="mob" title="More">&#8942;</button>
+      <div id="trMore">
+        <button id="btnFull" title="Full screen">&#x26F6;</button>
+        <button id="btnPQ">&#9889;</button>
+        <button id="btnZout">&minus;</button><input id="zoom" type="range" min="20" max="300" value="60"><button id="btnZin">+</button>
+      </div>
+    </div>
+    <div id="exportMsg" hidden></div>
+  </section>
+  <aside id="props"><button id="xProps" class="x mob">&#10005;</button><h3 data-i="props">Properties</h3><div id="propBody" class="empty" data-i="selectClip">Select a clip on the timeline</div></aside>
+</main>
+<section id="timeline">
+  <div id="tlWrap">
+    <div id="tlScroll">
+      <div id="tlInner">
+        <div id="ruler"></div>
+        <div class="track" data-track="v2"><div class="lbl" data-i="tV2">Overlay</div></div>
+        <div class="track" data-track="v"><div class="lbl" data-i="tV">Video</div></div>
+        <div class="track" data-track="t"><div class="lbl" data-i="tT">Text</div></div>
+        <div class="track" data-track="a"><div class="lbl" data-i="tA">Audio</div></div>
+        <div id="playhead"></div>
+      </div>
+    </div>
+    <div id="clipGutter" hidden><img alt="" draggable="false"><button id="cgMute" title="Mute">&#128266;</button></div>
+  </div>
+</section>
+<div id="home" hidden>
+  <div class="homeHead"><div class="brand">&#9986; Cutline</div><span class="sp"></span><button id="homeX" class="x2">&#10005;</button></div>
+  <button id="homeNew" class="primary bigNew">&#43; <span data-i="newProj">New project</span></button>
+  <h3 data-i="homeT">Projects</h3>
+  <div id="homeEmpty" data-i="homeEmpty" hidden>No projects yet</div>
+  <div id="homeGrid"></div>
+  <div id="homeAdSlot" hidden></div>
+  <div id="homeBusy" hidden>&#8987;</div>
+</div>
+<div id="expScreen" hidden>
+  <div id="esProg">
+    <div class="esT" data-i="expTitle">Exporting your video</div>
+    <div id="esPct">0%</div>
+    <div class="esBar"><i id="esFill"></i></div>
+    <div id="esMsg"></div>
+    <div class="esHint" data-i="expKeep">Keep the app open and the screen on</div>
+    <button id="esCancel" class="esCancel" data-i="expCancel">Cancel export</button>
+  </div>
+  <div id="esDone" hidden>
+    <div class="esT" data-i="expDoneT">Your video is ready</div>
+    <video id="esVid" controls playsinline preload="auto"></video>
+    <div id="esInfo"></div>
+    <div id="esSaved"></div>
+    <div class="esBtns"><button id="esPlay" class="primary">&#9654; <span data-i="expPlay">Play</span></button><button id="esBack" data-i="expBack">Back to editing</button><button id="esHome" data-i="homeT">Projects</button></div>
+  </div>
+  <div id="esFail" hidden>
+    <div class="esT" data-i="expFailT">Export failed</div>
+    <div id="esErr"></div>
+    <div class="esBtns"><button id="esBack2" class="primary" data-i="expBack">Back to editing</button></div>
+  </div>
+</div>
+<div id="expMenu" hidden></div>
+<div id="addRows">
+  <button class="addrow" data-act="audio">&#43; <span data-i="addAudioRow">Add audio</span></button>
+  <button class="addrow" data-act="text">&#43; <span data-i="addTextRow">Add text</span></button>
+</div>
+<div id="toolPanel" hidden>
+  <div id="tpHead"><span id="tpTitle"></span><button id="tpClose">&#10005;</button></div>
+  <div id="tpBody"></div>
+</div>
+<nav id="toolBar"></nav>
+<script src="langs.js?v=55"></script>
+<script src="fix-webm-duration.js?v=55"></script>
+<script src="mp4-muxer.js?v=55"></script>
+<script src="webm-muxer.js?v=55"></script>
+<script src="app.js?v=55"></script>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body>
+</html>
