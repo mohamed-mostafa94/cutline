@@ -406,14 +406,30 @@ function syncMedia(t) {
       const e = elFor(c), tt = targetTime(c, t); if (e.el.error) continue;
       if (c.rev) { e.gain.gain.value = 0; if (!e.el.paused) e.el.pause(); if (Math.abs(e.el.currentTime - tt) > 0.03 && !e.el.seeking) e.el.currentTime = tt; continue; } // reverse: step frames by seeking (sound is reversed in the export only)
       e.gain.gain.value = c.vol * fadeF(c, t) * transGain(c, t); e.el.playbackRate = c.speed;
-      if (e.el.paused) { e.el.currentTime = tt; e.el.play().catch(() => {}); }
-      else if (Math.abs(e.el.currentTime - tt) > 0.3) e.el.currentTime = tt;
+      // never re-seek while a seek is still running: on a phone a seek can take longer than the drift check, and re-seeking every time restarts it forever (no picture, no sound while the clock runs)
+      const nowT = performance.now();
+      if (e.el.paused) {
+        if (nowT - (e.tPlay || 0) > 400) { e.tPlay = nowT; if (!e.el.seeking && Math.abs(e.el.currentTime - tt) > 0.05) { e.el.currentTime = tt; e.tSeek = nowT; } e.el.play().catch(() => { e.tPlay = nowT; }); }
+      } else if (!e.el.seeking && nowT - (e.tSeek || 0) > 1200 && Math.abs(e.el.currentTime - tt) > 0.3) { e.el.currentTime = tt; e.tSeek = nowT; }
     } else if (els[c.id] && !els[c.id].el.paused) els[c.id].el.pause();
   }
 }
 let wall0 = 0, t0 = 0, onEnd = null;
+let stallAt = 0;
+function mediaStalled(t) { // an active clip is still seeking or has no frame yet: hold the clock so picture, sound and playhead stay together
+  for (const c of S.clips) {
+    if (c.track === "t" || c.rev) continue;
+    const a = S.assets[c.asset]; if (!a || a.kind === "image" || !active(c, t)) continue;
+    const e = els[c.id]; if (e && !e.el.error && (e.el.seeking || e.el.readyState < 2)) return true;
+  }
+  return false;
+}
 function tick() {
   if (!S.playing) return;
+  if (!exporting && mediaStalled(S.t)) {
+    const n = performance.now(); if (!stallAt) stallAt = n;
+    if (n - stallAt < 6000) { t0 = S.t; wall0 = n; syncMedia(S.t); render(S.t); requestAnimationFrame(tick); return; }
+  } else stallAt = 0;
   S.t = t0 + (performance.now() - wall0) / 1000;
   if (S.t >= total()) { S.t = total(); stop(); if (onEnd) onEnd(); return; }
   syncMedia(S.t); render(S.t); updateHead(); requestAnimationFrame(tick);
