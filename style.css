@@ -315,8 +315,6 @@ body.esOn{overflow:hidden}
 
 #home{display:flex;flex-direction:column}
 #home[hidden]{display:none!important}
-#homeBannerSlot{width:100%;min-height:62px;margin:0 0 10px;flex:none}
-#homeBannerSlot[hidden]{display:none!important}
 #homeAdSlot{width:100%;max-width:340px;flex:none;height:262px;margin:14px auto 8px;border-radius:12px}
 .pdate{unicode-bidi:isolate;text-align:start}
 #homeAdSlot[hidden]{display:none!important}

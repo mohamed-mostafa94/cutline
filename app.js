@@ -1791,17 +1791,16 @@ function track(n, v) { nb("track", n, v == null ? "" : String(v)); }
 let slotRaf = 0;
 function slotSync() {
   if (slotRaf) return; slotRaf = requestAnimationFrame(() => {
-    slotRaf = 0; const s = $("#homeAdSlot"), bs = $("#homeBannerSlot"), hm = $("#home");
+    slotRaf = 0; const s = $("#homeAdSlot"), hm = $("#home");
     if (!s || !window.CutlineAndroid) return;
-    if (hm.hidden) { nb("adSlot", 0, 0, 0, 0, false); nb("adBanner", 0, 0, 0, 0, false); return; }
-    s.hidden = false; bs.hidden = false;
+    if (hm.hidden) { nb("adSlot", 0, 0, 0, 0, false); return; }
+    s.hidden = false;
     // Put the square ad in the middle of the screen when the list is short; right under the list when it is long.
     const g = $("#homeGrid").getBoundingClientRect(), H = hm.clientHeight;
     const want = (H - 262) / 2, below = g.bottom + hm.scrollTop + 14;
     const mt = Math.round(Math.max(14, want - (below - 14)));
     if (s.dataset.mt !== String(mt)) { s.dataset.mt = mt; s.style.marginTop = mt + "px"; }
     const r = s.getBoundingClientRect(); nb("adSlot", r.left, r.top, r.width, r.height, true);
-    const q = bs.getBoundingClientRect(); nb("adBanner", q.left, q.top, q.width, q.height, true);
   });
 }
 window.addEventListener("resize", slotSync); document.addEventListener("scroll", slotSync, true);
